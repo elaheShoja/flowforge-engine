@@ -253,6 +253,9 @@ export default function Example() {
 
 Once the user changes the Checkbox, the indeterminate state can be cleared and replaced by the normal checked or unchecked state.
 
+The Checkbox does not clear `indeterminate` automatically; the parent must
+update the `indeterminate` prop, as shown in the controlled example.
+
 [Open Indeterminate Example in Playground](/playground/checkbox?focusId=checkbox-indeterminate)
 
 ---
@@ -605,7 +608,6 @@ This separation allows the same Checkbox component to work independently as well
 
 ## Related Components
 
-- [FieldWrapper](/docs/components/field-wrapper)
 - [Input](/docs/components/input)
 - [Select](/docs/components/select)
 - [Textarea](/docs/components/textarea)

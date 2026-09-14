@@ -319,8 +319,6 @@ Examples include:
 - Input
 - Textarea
 - Select
-- SearchInput
-- PasswordInput
 - Dropdown
 - FieldWrapper
 
@@ -585,8 +583,6 @@ The current component foundation includes:
 - Input
 - Textarea
 - Select
-- SearchInput
-- PasswordInput
 - Dropdown
 - FieldWrapper
 

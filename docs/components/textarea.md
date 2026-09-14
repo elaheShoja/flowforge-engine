@@ -124,6 +124,9 @@ When `autoResize` is disabled, `rows` determines the initial textarea height.
 
 When `autoResize` is enabled, `rows` acts as the initial/default row count unless `minRows` is provided.
 
+When `autoResize` is enabled, the component sets `resize` to `"none"`; the
+`resize` prop applies only when automatic resizing is disabled.
+
 [Open Rows in Playground](/playground/textarea?focusId=textarea-rows)
 
 ---
@@ -553,12 +556,14 @@ Other native textarea properties such as `name`, `value`, `defaultValue`, `onCha
 | `helperText` | `string` | — | Supporting text displayed below the textarea |
 | `error` | `string` | — | Validation error message |
 | `fullWidth` | `boolean` | `true` | Makes the textarea occupy the available width |
+| `noBorder` | `boolean` | `false` | Removes the textarea border |
 | `rows` | `number` | `3` | Initial/default number of visible rows |
 | `minRows` | `number` | — | Minimum rows used by automatic resizing |
 | `maxRows` | `number` | — | Maximum rows used by automatic resizing |
 | `autoResize` | `boolean` | `false` | Automatically adjusts height according to content |
 | `resize` | `"none" \| "vertical" \| "horizontal" \| "both"` | `"vertical"` | Controls manual resize direction |
 | `withWrapper` | `boolean` | `true` | Enables or disables the field wrapper |
+| `className` | `string` | — | Additional class name for the textarea |
 
 In addition to these properties, `Textarea` supports the standard HTML `<textarea>` attributes.
 
@@ -571,7 +576,7 @@ The resizing behavior can be summarized as follows:
 | Configuration | Behavior |
 | --- | --- |
 | `autoResize={false}` | User controls resizing through `resize` |
-| `autoResize={true}` | Component controls height according to content |
+| `autoResize={true}` | Component controls height according to content and disables manual resizing |
 | `autoResize={true} + minRows` | Automatic height cannot shrink below `minRows` |
 | `autoResize={true} + maxRows` | Automatic height cannot grow beyond `maxRows` |
 | `autoResize={true} + minRows + maxRows` | Automatic height stays within the defined range |
@@ -798,8 +803,5 @@ This separation allows the FlowForge UI layer and Service layer to evolve indepe
 
 ## Related Components
 
-- [FieldWrapper](/docs/components/field-wrapper)
 - [Input](/docs/components/input)
-- [PasswordInput](/docs/components/password-input)
-- [SearchInput](/docs/components/search-input)
 - [Select](/docs/components/select)

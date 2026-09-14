@@ -384,7 +384,10 @@ If only `title` is provided:
 
 the title value is used as the accessible label.
 
-If the flag is purely decorative and the surrounding UI already communicates the same information, no accessible label needs to be provided.
+The current API does not provide an explicit decorative or `aria-hidden` prop.
+Because the rendered flag still has `role="img"` when neither `ariaLabel` nor
+`title` is provided, decorative usage is not explicitly supported by the
+component.
 
 For example:
 
@@ -420,7 +423,7 @@ The playground includes a dedicated accessibility example.
 | `title` | `string` | — | Optional textual title and accessible-label fallback |
 | `ariaLabel` | `string` | — | Accessible label for the rendered flag |
 | `style` | `React.CSSProperties` | — | Inline SVG styles |
-| `children` | `ReactNode` | — | Reserved for future extensibility |
+| `children` | `ReactNode` | — | Accepted by the public type but not rendered by the component |
 
 ---
 
@@ -563,7 +566,6 @@ These capabilities can be introduced without coupling `Flag` to a specific busin
 - [Input](/docs/components/input)
 - [InputType](/docs/components/input-type)
 - [Select](/docs/components/select)
-- [FieldWrapper](/docs/components/field-wrapper)
 - [Collapse](/docs/components/collapse)
 - [Collapse Group](/docs/components/collapse-group)
 

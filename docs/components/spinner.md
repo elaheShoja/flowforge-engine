@@ -221,7 +221,7 @@ export default function Example() {
 }
 ```
 
-[Open Loading State in Playground](/playground/spinner?focusId=spinner-loading)
+[Open Loading State in Playground](/playground/spinner?focusId=spinner-states&innerFocusId=spinner-state-label)
 
 ---
 
@@ -250,7 +250,7 @@ This is useful during:
 - Large data operations
 - Application initialization
 
-[Open Fullscreen in Playground](/playground/spinner?focusId=spinner-fullscreen)
+[Open Fullscreen in Playground](/playground/spinner?focusId=spinner-states&innerFocusId=spinner-state-fullscreen)
 
 ---
 
@@ -289,7 +289,7 @@ A custom label can be provided when the loading operation needs more context.
 
 The visual loading text is hidden while remaining available to assistive technologies.
 
-[Open Accessibility in Playground](/playground/spinner?focusId=spinner-accessibility)
+[Open Accessibility in Playground](/playground/spinner?focusId=spinner-states&innerFocusId=spinner-state-label)
 
 ---
 
@@ -343,7 +343,7 @@ Because `SpinnerProps` extends `HTMLAttributes<HTMLSpanElement>`, additional sta
 
 ---
 
-## Props
+## API
 
 | Prop | Type | Default | Description |
 |------|------|---------|-------------|
@@ -356,8 +356,6 @@ Because `SpinnerProps` extends `HTMLAttributes<HTMLSpanElement>`, additional sta
 Spinner also supports standard HTML attributes inherited from `HTMLAttributes<HTMLSpanElement>`.
 
 ---
-
-## API Reference
 
 ### SpinnerProps
 
@@ -393,7 +391,7 @@ export type SpinnerVariant =
 
 ---
 
-## Usage Examples
+## Examples
 
 ### Loading Content
 
@@ -452,8 +450,6 @@ It supports:
 - Integration with other FlowForge components
 - Internationalized loading labels
 
-[Open Spinner in Playground](/playground/spinner)
-
 ---
 
 ## Related Components
@@ -461,7 +457,5 @@ It supports:
 - [Button](/docs/components/button)
 - [Input](/docs/components/input)
 - [Select](/docs/components/select)
-- [Search Input](/docs/components/search-input)
-- [Password Input](/docs/components/password-input)
 
 ---

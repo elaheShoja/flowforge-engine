@@ -696,14 +696,10 @@ Some Playground components may contain multiple independently addressable exampl
 In those cases, the route can provide both `focusId` and `innerFocusId`.
 
 ```text
-/playground/collapse-group?focusId=collapse-group-example&innerFocusId=example-two
+/playground/collapse-group?focusId=collapse-group-controlled
 ```
 
 The `focusId` identifies the main Playground section.
-
-The `innerFocusId` identifies a specific example inside that section.
-
-This mechanism should only be used when a section genuinely contains multiple independently addressable examples.
 
 The current `CollapseGroup` Playground does not require `innerFocusId` because its examples are represented as separate top-level sections.
 
@@ -790,6 +786,10 @@ The surrounding FlowForge layout system is responsible for page-level spacing, s
 | `defaultActiveIds` | `string[]` | `[]` | IDs of items initially opened |
 | `activeIds` | `string[]` | — | Controls the currently active Collapse IDs |
 | `onChange` | `(activeIds: string[]) => void` | — | Callback triggered when the active IDs change |
+| `focusId` | `string` | — | Identifies the Collapse to focus and optionally scroll into view |
+| `scrollToFocus` | `boolean` | `true` | Scrolls to the focused Collapse when `focusId` is provided |
+| `className` | `string` | — | Additional class name for the group root |
+| `disabled` | `boolean` | `false` | Disables interaction for all managed Collapses |
 | `children` | `ReactNode` | — | Collapse components managed by the group |
 
 ---

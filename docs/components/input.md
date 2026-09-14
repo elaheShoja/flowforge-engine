@@ -147,7 +147,7 @@ Use `fullWidth` when the input should occupy the available horizontal space of i
 />
 ```
 
-The default value of `fullWidth` is `false`.
+The default value of `fullWidth` is `true`.
 
 When `fullWidth` is enabled, the input expands to use the available width of its parent container.
 
@@ -284,6 +284,8 @@ Use `clearable` to display a clear action when the input contains a value.
 ```
 
 The `onClear` callback is called when the user activates the clear action.
+
+Clearing also invokes the native `onChange` callback with an empty value.
 
 A clearable input is useful for search fields and other inputs where quickly removing the current value improves usability.
 
@@ -471,7 +473,8 @@ Read-only behavior is available through the native HTML `readOnly` attribute.
 | `helperText` | `string` | — | Supporting text displayed below the input |
 | `error` | `string` | — | Validation error message |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Controls the input size |
-| `fullWidth` | `boolean` | `false` | Makes the input occupy the available width |
+| `fullWidth` | `boolean` | `true` | Makes the input occupy the available width |
+| `noBorder` | `boolean` | `false` | Removes the input border |
 | `startAdornment` | `ReactNode` | — | Content displayed before the input |
 | `endAdornment` | `ReactNode` | — | Content displayed after the input |
 | `loading` | `boolean` | `false` | Displays the loading state |
@@ -481,6 +484,7 @@ Read-only behavior is available through the native HTML `readOnly` attribute.
 | `prefix` | `ReactNode` | — | Content displayed before the input value |
 | `suffix` | `ReactNode` | — | Content displayed after the input value |
 | `withWrapper` | `boolean` | `true` | Enables or disables the FieldWrapper |
+| `className` | `string` | `""` | Additional class name for the input root |
 
 In addition to these properties, `Input` supports the standard native React `<input>` attributes.
 
@@ -688,9 +692,6 @@ This separation allows the FlowForge UI layer and Service layer to evolve indepe
 
 ## Related Components
 
-- [FieldWrapper](/docs/components/field-wrapper)
-- [PasswordInput](/docs/components/password-input)
-- [SearchInput](/docs/components/search-input)
 - [Textarea](/docs/components/textarea)
 - [Select](/docs/components/select)
 - [Checkbox](/docs/components/checkbox)

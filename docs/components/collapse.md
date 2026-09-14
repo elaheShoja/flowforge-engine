@@ -281,6 +281,9 @@ Use `endContent` to display additional content on the right side of the Collapse
 
 This can be useful for displaying status information, metadata, badges, or other contextual content.
 
+`endContent` is rendered inside the header button. Use non-interactive content
+there rather than nested buttons or other interactive controls.
+
 [Open End Content in Playground](/playground/collapse?focusId=collapse-end-content)
 
 ---
@@ -432,6 +435,9 @@ When using custom icons, decorative icons should not be exposed as meaningful co
 
 Interactive controls should remain keyboard accessible and should provide a clear visual indication of their state.
 
+The content region remains mounted when closed and is marked with
+`aria-hidden="true"` until the Collapse is opened.
+
 ---
 
 ## Responsive Behavior
@@ -473,6 +479,9 @@ Responsive page and form layout should be handled by the surrounding FlowForge l
 | `openIcon` | `ReactNode` | — | Icon displayed when the Collapse is open |
 | `closeIcon` | `ReactNode` | — | Icon displayed when the Collapse is closed |
 | `endContent` | `ReactNode` | — | Additional content displayed at the end of the header |
+| `className` | `string` | — | Additional class name for the root element |
+| `headerClassName` | `string` | — | Additional class name for the header button |
+| `bodyClassName` | `string` | — | Additional class name for the body |
 
 ---
 
@@ -636,4 +645,3 @@ This separation allows the FlowForge UI layer and Service layer to evolve indepe
 - [Input](/docs/components/input)
 - [Textarea](/docs/components/textarea)
 - [Select](/docs/components/select)
-- [FieldWrapper](/docs/components/field-wrapper)

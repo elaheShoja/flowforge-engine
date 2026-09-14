@@ -409,7 +409,7 @@ The component supports several common states:
 | `disabled` | `boolean` | `false` | Disables user interaction |
 | `error` | `string` | — | Validation error message |
 | `fullWidth` | `boolean` | `false` | Makes the Radio occupy the available width |
-| `alignWithField` | `boolean` | `true` | Aligns the Radio with the control area of another form field |
+| `alignWithField` | `boolean` | `false` | Aligns the Radio with the control area of another form field |
 | `withWrapper` | `boolean` | `true` | Enables or disables the FieldWrapper |
 | `tooltip` | `ReactNode` | — | Optional tooltip displayed by FieldWrapper |
 | `className` | `string` | `""` | Additional class name for the Radio root |
@@ -556,7 +556,6 @@ This separation allows the same Radio component to work independently as well as
 
 ## Related Components
 
-- [FieldWrapper](/docs/components/field-wrapper)
 - [Checkbox](/docs/components/checkbox)
 - [Input](/docs/components/input)
 - [Select](/docs/components/select)

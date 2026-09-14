@@ -417,6 +417,8 @@ Button content should clearly communicate the action that will be performed.
 | `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"md"` | Controls the button size |
 | `loading` | `boolean` | `false` | Displays the loading spinner and disables the button |
 | `fullWidth` | `boolean` | `false` | Makes the button occupy the available width |
+| `noBorder` | `boolean` | `false` | Removes the button border |
+| `iconOnly` | `boolean` | `false` | Applies icon-only button styling |
 | `leftIcon` | `ReactNode` | — | Content displayed before the button label |
 | `rightIcon` | `ReactNode` | — | Content displayed after the button label |
 | `disabled` | `boolean` | `false` | Disables the button |
@@ -547,7 +549,6 @@ The Button itself remains independent from the form engine implementation.
 
 Potential future capabilities include:
 
-- Icon-only button variants
 - Additional visual variants
 - Link-style buttons
 - Button groups
@@ -567,4 +568,3 @@ These capabilities should be introduced only when required by the FlowForge arch
 - [Select](/docs/components/select)
 - [Checkbox](/docs/components/checkbox)
 - [Textarea](/docs/components/textarea)
-- [FieldWrapper](/docs/components/field-wrapper)

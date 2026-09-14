@@ -79,7 +79,8 @@ For example, an email input automatically receives the predefined email input be
 ### Text
 
 The `text` type provides a standard text input without additional predefined adornments.
-
+The `phone` type is configured for phone input, maps to the native `tel` input
+type, and includes a predefined phone icon.
 ```tsx
 <InputType
   type="text"
@@ -88,9 +89,13 @@ The `text` type provides a standard text input without additional predefined ado
 />
 ```
 
+| `noBorder` | `boolean` | `false` | Removes the input border |
 Use `text` for general-purpose single-line text input.
 
 [Open Text in Playground](/playground/input-type?focusId=input-type-basic-usage&innerFocusId=input-type-text)
+| `onClear` | `() => void` | — | Callback triggered when the input is cleared |
+| `withWrapper` | `boolean` | `true` | Enables or disables the FieldWrapper |
+| `className` | `string` | `""` | Additional class name for the input root |
 
 ---
 
@@ -855,8 +860,5 @@ This separation allows the FlowForge UI layer and Service layer to evolve indepe
 ## Related Components
 
 - [Input](/docs/components/input)
-- [PasswordInput](/docs/components/password-input)
-- [SearchInput](/docs/components/search-input)
-- [FieldWrapper](/docs/components/field-wrapper)
 - [Select](/docs/components/select)
 - [Checkbox](/docs/components/checkbox)
