@@ -1,0 +1,24 @@
+.ff-validation-docs-page {
+  width: 100%;
+  max-width: 1100px;
+
+  margin: 0 auto;
+
+  padding-bottom: var(--space-3xl);
+}
+
+.ff-validation-docs-page__content {
+  width: 100%;
+}
+
+.ff-validation-docs-page__empty {
+  padding: var(--space-xl);
+
+  border: 1px solid var(--color-border);
+
+  border-radius: var(--radius-md);
+
+  color: var(--color-text-secondary);
+
+  text-align: center;
+}

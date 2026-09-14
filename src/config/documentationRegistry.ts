@@ -12,7 +12,8 @@ export type DocumentationSection =
   | "decisions"
   | "challenges"
   | "screenshots"
-  | "roadmap";
+  | "roadmap"
+  | "validation";
 
 export interface DocumentationItem {
   id: string;
@@ -225,44 +226,62 @@ export const documentationGroups: DocumentationGroup[] = [
   },
 
   {
+    id: "validation",
+    title: "Validation",
+    order: 4,
+    items: [
+      {
+        id: "validation-overview",
+        title: "Overview",
+        description:
+          "Learn how FlowForge validates field values using configurable validation rules.",
+        section: "validation",
+        path: "/docs/validation",
+        contentPath: "validation/overview.md",
+        order: 1,
+      },
+    ],
+  },
+
+  {
     id: "form-engine",
     title: "Form Engine",
-    order: 4,
+    order: 5,
     items: [],
   },
 
   {
     id: "form-builder",
     title: "Form Builder",
-    order: 5,
+    order: 6,
     items: [],
   },
 
   {
     id: "architecture",
     title: "Architecture",
-    order: 6,
+    order: 7,
     items: [],
   },
 
   {
     id: "decisions",
     title: "Decisions",
-    order: 7,
+    order: 8,
     items: [],
   },
 
   {
     id: "challenges",
     title: "Challenges",
-    order: 8,
+    order: 9,
     items: [],
   },
 
   {
     id: "api",
     title: "API",
-    order: 9,
+    order: 10,
     items: [],
   },
 ];

@@ -6,7 +6,8 @@ import HomePage from "@/pages/Home/HomePage";
 
 import DocumentationLayout from "@/pages/Documentation/DocumentationLayout";
 import Documentation from "@/pages/Documentation/Documentation";
-import ComponentDocumentation from "@/pages/Documentation/ComponentDocumentation";
+import ComponentDocumentation from "@/pages/Documentation/components/ComponentDocumentation";
+import ValidationDocumentation from "@/pages/Documentation/validation/ValidationDocumentation";
 
 import Playground from "@/pages/Playground/Playground";
 
@@ -40,6 +41,11 @@ export default function AppRoutes() {
           <Route
             path="components/:componentId"
             element={<ComponentDocumentation />}
+          />
+
+          <Route
+            path="validation"
+            element={<ValidationDocumentation />}
           />
         </Route>
 
