@@ -55,6 +55,17 @@ export const documentationGroups: DocumentationGroup[] = [
     order: 3,
     items: [
       {
+        id: "components-overview",
+        title: "Overview",
+        description:
+          "Explore the FlowForge component library and its available UI components.",
+        section: "components",
+        path: "/docs/components",
+        contentPath: "components/overview.md",
+        order: 1,
+      },
+
+      {
         id: "input",
         title: "Input",
         description:
@@ -62,7 +73,7 @@ export const documentationGroups: DocumentationGroup[] = [
         section: "components",
         path: "/docs/components/input",
         contentPath: "components/input.md",
-        order: 1,
+        order: 2,
         componentId: "input",
         playgroundPath: "/playground/input",
       },
@@ -75,7 +86,7 @@ export const documentationGroups: DocumentationGroup[] = [
         section: "components",
         path: "/docs/components/input-type",
         contentPath: "components/input-type.md",
-        order: 2,
+        order: 3,
         componentId: "input-type",
         playgroundPath: "/playground/input-type",
       },
@@ -88,7 +99,7 @@ export const documentationGroups: DocumentationGroup[] = [
         section: "components",
         path: "/docs/components/textarea",
         contentPath: "components/textarea.md",
-        order: 3,
+        order: 4,
         componentId: "textarea",
         playgroundPath: "/playground/textarea",
       },
@@ -101,7 +112,7 @@ export const documentationGroups: DocumentationGroup[] = [
         section: "components",
         path: "/docs/components/flag",
         contentPath: "components/flag.md",
-        order: 6,
+        order: 5,
         componentId: "flag",
         playgroundPath: "/playground/flag",
       },
@@ -239,6 +250,83 @@ export const documentationGroups: DocumentationGroup[] = [
         path: "/docs/validation",
         contentPath: "validation/overview.md",
         order: 1,
+      },
+
+      {
+        id: "validation-concepts",
+        title: "Core Concepts",
+        description:
+          "Understand schemas, rules, configuration, and validation results.",
+        section: "validation",
+        path: "/docs/validation/concepts",
+        contentPath: "validation/concepts.md",
+        order: 2,
+      },
+
+      {
+        id: "validation-schema",
+        title: "Schema",
+        description:
+          "Define fields, rules, and validation execution modes.",
+        section: "validation",
+        path: "/docs/validation/schema",
+        contentPath: "validation/schema.md",
+        order: 3,
+      },
+
+      {
+        id: "validation-execution",
+        title: "Execution",
+        description:
+          "Understand validation flow, execution modes, and rule ordering.",
+        section: "validation",
+        path: "/docs/validation/execution",
+        contentPath: "validation/execution.md",
+        order: 4,
+      },
+
+      {
+        id: "validation-rules",
+        title: "Rules",
+        description:
+          "Reference all built-in FlowForge validation rules.",
+        section: "validation",
+        path: "/docs/validation/rules",
+        contentPath: "validation/rules.md",
+        order: 5,
+      },
+
+      {
+        id: "validation-errors",
+        title: "Errors",
+        description:
+          "Understand validation values, configuration errors, and error results.",
+        section: "validation",
+        path: "/docs/validation/errors",
+        contentPath: "validation/errors.md",
+        order: 6,
+      },
+
+      {
+        id: "validation-api",
+        title: "API Reference",
+        description:
+          "Reference the public Validation API, registry, types, and built-in rules.",
+        section: "validation",
+        path: "/docs/validation/api",
+        contentPath: "validation/api.md",
+        order: 7,
+      },
+
+      {
+        id: "validation-examples",
+        title: "Examples",
+        description:
+          "Practical examples for using FlowForge Validation.",
+        section: "validation",
+        path: "/docs/validation/examples",
+        contentPath: "validation/examples.md",
+        order: 8,
       },
     ],
   },

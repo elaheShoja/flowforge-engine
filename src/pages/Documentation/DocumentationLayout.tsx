@@ -1,4 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { useEffect } from "react";
+
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+} from "react-router-dom";
 
 import {
   documentationGroups,
@@ -7,6 +13,27 @@ import {
 import "./Documentation.css";
 
 export default function DocumentationLayout() {
+  const { pathname } = useLocation();
+
+  const normalizePath = (path: string) =>
+    path.replace(/\/+$/, "") || "/";
+
+  useEffect(() => {
+    window.scrollTo({
+      top: 0,
+      left: 0,
+      behavior: "auto",
+    });
+
+    const activeLink = document.querySelector(
+      ".ff-docs__nav-link--active"
+    );
+
+    activeLink?.scrollIntoView({
+      block: "nearest",
+    });
+  }, [pathname]);
+
   const visibleGroups = documentationGroups
     .filter((group) => group.items.length > 0)
     .sort((a, b) => a.order - b.order);
@@ -34,16 +61,28 @@ export default function DocumentationLayout() {
                     <NavLink
                       key={item.id}
                       to={item.path}
-                      className={({ isActive }) =>
-                        [
+                      end
+                      className={({ isActive }) => {
+                        const normalizedPath =
+                          normalizePath(pathname);
+
+                        const normalizedItemPath =
+                          normalizePath(item.path);
+
+                        const active =
+                          isActive ||
+                          normalizedPath ===
+                            normalizedItemPath;
+
+                        return [
                           "ff-docs__nav-link",
-                          isActive
+                          active
                             ? "ff-docs__nav-link--active"
                             : "",
                         ]
                           .filter(Boolean)
-                          .join(" ")
-                      }
+                          .join(" ");
+                      }}
                     >
                       {item.title}
                     </NavLink>

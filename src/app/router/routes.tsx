@@ -39,12 +39,22 @@ export default function AppRoutes() {
           />
 
           <Route
+            path="components"
+            element={<ComponentDocumentation />}
+          />
+
+          <Route
             path="components/:componentId"
             element={<ComponentDocumentation />}
           />
 
           <Route
             path="validation"
+            element={<ValidationDocumentation />}
+          />
+
+          <Route
+            path="validation/:pageId"
             element={<ValidationDocumentation />}
           />
         </Route>

@@ -12,13 +12,22 @@ export default function ComponentDocumentation() {
   const { componentId } = useParams();
 
   if (!componentId) {
+    const documentation =
+      getDocumentationContent("components/overview.md");
+
+    if (!documentation) {
+      return (
+        <div className="ff-docs-page">
+          <div className="ff-docs-page__empty">
+            Documentation content is not available yet.
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="ff-docs-page">
-        <h1>Component Not Specified</h1>
-
-        <p>
-          No component was specified in the URL.
-        </p>
+        <MarkdownRenderer content={documentation} />
       </div>
     );
   }
