@@ -173,6 +173,18 @@ export const componentRegistry: ComponentMeta[] = [
     status: "stable",
     showInPlayground: true,
   },
+  
+  {
+    id: "layout",
+    name: "Layout",
+    category: "general",
+    description:
+      "A flexible layout component for organizing and structuring content in FlowForge applications.",
+    docsPath: "/docs/components/layout",
+    playgroundPath: "/playground/layout",
+    status: "stable",
+    showInPlayground: true,
+  },
 ];
 
 export function getComponentById(

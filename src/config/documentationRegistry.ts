@@ -233,6 +233,19 @@ export const documentationGroups: DocumentationGroup[] = [
         componentId: "collapse-group",
         playgroundPath: "/playground/collapse-group",
       },
+      
+      {
+        id: "layout",
+        title: "Layout",
+        description:
+          "A flexible layout component for arranging child components in a grid.",
+        section: "components",
+        path: "/docs/components/layout",
+        contentPath: "components/layout.md",
+        order: 16,
+        componentId: "layout",
+        playgroundPath: "/playground/layout",
+      },
     ],
   },
 

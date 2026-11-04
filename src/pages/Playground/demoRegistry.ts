@@ -13,6 +13,7 @@ import SwitchDemo from "./demos/SwitchDemo";
 import FlagDemo from "./demos/FlagDemo";
 import GroupInputDemo from "./demos/GroupInputDemo";
 import InputTypeDemo from "./demos/InputTypeDemo";
+import LayoutDemo from "./demos/LayoutDemo";
 
 export type PlaygroundDemo = ComponentType<{
   focusId?: string;
@@ -37,4 +38,5 @@ export const playgroundRegistry: Record<
   spinner: SpinnerDemo,
   collapse: CollapseDemo,
   "collapse-group": CollapseGroupDemo, 
+  layout: LayoutDemo,
 };
