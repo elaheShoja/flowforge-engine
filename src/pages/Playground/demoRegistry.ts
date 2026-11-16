@@ -14,6 +14,7 @@ import FlagDemo from "./demos/FlagDemo";
 import GroupInputDemo from "./demos/GroupInputDemo";
 import InputTypeDemo from "./demos/InputTypeDemo";
 import LayoutDemo from "./demos/LayoutDemo";
+import FormGeneratorDemo from "./demos/FormGeneratorDemo";
 
 export type PlaygroundDemo = ComponentType<{
   focusId?: string;
@@ -39,4 +40,6 @@ export const playgroundRegistry: Record<
   collapse: CollapseDemo,
   "collapse-group": CollapseGroupDemo, 
   layout: LayoutDemo,
+  "form-engine": FormGeneratorDemo,
+  "form-generator": FormGeneratorDemo,
 };

@@ -185,6 +185,18 @@ export const componentRegistry: ComponentMeta[] = [
     status: "stable",
     showInPlayground: true,
   },
+
+  {
+    id: "form-engine",
+    name: "Form Engine",
+    category: "form",
+    description:
+      "A flexible, container-centric form orchestrator supporting code-first JSX and metadata-driven schema definitions.",
+    docsPath: "/docs/form-engine",
+    playgroundPath: "/playground/form-engine",
+    status: "stable",
+    showInPlayground: true,
+  },
 ];
 
 export function getComponentById(
