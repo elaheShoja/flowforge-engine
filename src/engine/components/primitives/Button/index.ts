@@ -1,2 +1,12 @@
 export { default } from "./Button";
-export type * from "./Button.types";
+export {
+  buttonPresets,
+  getButtonPreset,
+  type ButtonPresetName,
+  type ButtonPresetConfig,
+} from "./buttonPresets";
+export type {
+  ButtonProps,
+  ButtonVariant,
+  ButtonSize,
+} from "./Button.types";

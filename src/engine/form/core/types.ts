@@ -1,7 +1,11 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import type { ValidationError, ValidationRule, ValidationSchema } from "@/engine/validation";
-import type { ButtonVariant } from "@/engine/components/primitives/Button/Button.types";
-import type { IconName } from "@/engine/components/Icon/iconRegistry";
+import type {
+  ButtonPresetName,
+  ButtonVariant,
+  IconName,
+  LayoutGap,
+} from "@/engine/components";
 import type { FormServiceRegistry } from "../registries/FormServiceRegistry";
 import type { FormComponentRegistry } from "../registries/FormComponentRegistry";
 import type { SerializationMode, FormSubmitHandler } from "../submission/types";
@@ -102,7 +106,7 @@ export interface FormSubmitContext<TValues extends FormValues = FormValues> {
    Action Bar & Button Configuration Types
 ========================================================= */
 
-export type PublicButtonKey = "submit" | "cancel";
+export type PublicButtonKey = ButtonPresetName;
 
 export interface PublicButtonOverride {
   enabled?: boolean;
@@ -119,10 +123,9 @@ export interface PublicButtonOverride {
   }) => void | Promise<void>;
 }
 
-export interface FormButtonsConfig {
-  submit?: boolean | PublicButtonOverride;
-  cancel?: boolean | PublicButtonOverride;
-}
+export type FormButtonsConfig = Partial<
+  Record<PublicButtonKey, boolean | PublicButtonOverride>
+>;
 
 export interface CustomButtonConfig {
   id?: string;
@@ -168,7 +171,14 @@ export interface FormProps<TValues extends FormValues = FormValues>
   onCancel?: () => void;
 
   /**
-   * Public button selection & overrides (submit, cancel).
+   * Vertical spacing between stacked top-level form fields or layout blocks.
+   * Accepts FlowForge spacing tokens ("xs" | "sm" | "md" | "lg" | "xl") or pixel values.
+   * @default "lg"
+   */
+  gap?: LayoutGap;
+
+  /**
+   * Public button selection & overrides (submit, save, send, cancel, reset, back, close, delete, edit).
    * Defaults to { submit: true, cancel: Boolean(onCancel) } when buttons are enabled.
    */
   buttons?: FormButtonsConfig | false;

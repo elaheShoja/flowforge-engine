@@ -1,7 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { Button, Icon } from "@/engine/components";
-import type { IconName } from "@/engine/components/Icon/iconRegistry";
+import {
+  Button,
+  Icon,
+  getButtonPreset,
+  type ButtonPresetName,
+  type IconName,
+} from "@/engine/components";
 import { useFormContext } from "./FormContext";
 import {
   formServiceRegistry,
@@ -17,30 +22,23 @@ import type {
 
 import "./FormActionBar.css";
 
-const PUBLIC_BUTTON_DEFAULTS: Record<
-  "submit" | "cancel",
-  {
-    label: string;
-    loadingLabel?: string;
-    variant: "primary" | "outline";
-    icon: IconName;
-    className: string;
-  }
-> = {
-  submit: {
-    label: "Submit",
-    loadingLabel: "Submitting...",
-    variant: "primary",
-    icon: "check",
-    className: "ff-form-actions__btn ff-form-actions__btn--submit",
-  },
-  cancel: {
-    label: "Cancel",
-    variant: "outline",
-    icon: "close",
-    className: "ff-form-actions__btn ff-form-actions__btn--cancel",
-  },
-};
+const PRIMARY_SUBMIT_KEYS: ReadonlySet<ButtonPresetName> = new Set([
+  "submit",
+  "save",
+  "send",
+]);
+
+const PUBLIC_RENDER_ORDER: ButtonPresetName[] = [
+  "back",
+  "reset",
+  "delete",
+  "edit",
+  "cancel",
+  "close",
+  "save",
+  "send",
+  "submit",
+];
 
 function renderButtonIcon(icon?: IconName | ReactNode): ReactNode {
   if (!icon) return undefined;
@@ -93,30 +91,35 @@ export function FormActionBar({
           cancel: Boolean(onCancel),
         };
 
-  const resolvePublicButton = (
-    key: "submit" | "cancel",
-    raw: boolean | PublicButtonOverride | undefined
-  ) => {
-    if (!raw) return null;
+  const activePublicButtons = PUBLIC_RENDER_ORDER.flatMap((key) => {
+    const raw = resolvedConfig[key];
+    if (!raw) return [];
     const override: PublicButtonOverride = typeof raw === "object" ? raw : {};
-    if (override.enabled === false) return null;
+    if (override.enabled === false) return [];
 
-    const defaults = PUBLIC_BUTTON_DEFAULTS[key];
-    return {
-      label: override.label ?? defaults.label,
-      loadingLabel: override.loadingLabel ?? defaults.loadingLabel,
-      variant: override.variant ?? defaults.variant,
-      icon: override.icon !== undefined ? override.icon : defaults.icon,
-      className: clsx(defaults.className, override.className),
-      disabled: override.disabled ?? false,
-      onClick: override.onClick,
-    };
-  };
+    const preset = getButtonPreset(key);
+    const isCommitAction = PRIMARY_SUBMIT_KEYS.has(key);
 
-  const submitBtn = resolvePublicButton("submit", resolvedConfig.submit);
-  const cancelBtn = resolvePublicButton("cancel", resolvedConfig.cancel);
+    return [
+      {
+        key,
+        isCommitAction,
+        label: override.label ?? preset.label,
+        loadingLabel: override.loadingLabel ?? preset.loadingLabel,
+        variant: override.variant ?? preset.variant,
+        icon: override.icon !== undefined ? override.icon : preset.icon,
+        className: clsx(
+          "ff-form-actions__btn",
+          `ff-form-actions__btn--${key}`,
+          override.className
+        ),
+        disabled: override.disabled ?? false,
+        onClick: override.onClick,
+      },
+    ];
+  });
 
-  if (!submitBtn && !cancelBtn && customButtons.length === 0) {
+  if (activePublicButtons.length === 0 && customButtons.length === 0) {
     return null;
   }
 
@@ -188,50 +191,48 @@ export function FormActionBar({
         );
       })}
 
-      {/* Public Cancel Button */}
-      {cancelBtn && (
-        <Button
-          type="button"
-          variant={cancelBtn.variant}
-          className={cancelBtn.className}
-          disabled={formDisabled || formState.isSubmitting || cancelBtn.disabled}
-          leftIcon={renderButtonIcon(cancelBtn.icon)}
-          onClick={() => {
-            if (cancelBtn.onClick) {
-              void cancelBtn.onClick({
-                values: formState.values,
-                store,
-                reset: () => store.reset(),
-              });
-            } else {
-              onCancel?.();
-            }
-          }}
-        >
-          {cancelBtn.label}
-        </Button>
-      )}
+      {/* Public Preset Buttons */}
+      {activePublicButtons.map((btn) => {
+        const isSubmitType = btn.isCommitAction && !btn.onClick;
+        const isDisabled =
+          formDisabled ||
+          formState.isSubmitting ||
+          btn.disabled ||
+          (btn.isCommitAction && !formState.isValid);
 
-      {/* Public Submit Button */}
-      {submitBtn && (
-        <Button
-          type="submit"
-          variant={submitBtn.variant}
-          className={submitBtn.className}
-          disabled={
-            formDisabled ||
-            formState.isSubmitting ||
-            !formState.isValid ||
-            submitBtn.disabled
-          }
-          loading={formState.isSubmitting}
-          leftIcon={renderButtonIcon(submitBtn.icon)}
-        >
-          {formState.isSubmitting
-            ? submitBtn.loadingLabel ?? "Submitting..."
-            : submitBtn.label}
-        </Button>
-      )}
+        return (
+          <Button
+            key={btn.key}
+            preset={btn.key}
+            type={isSubmitType ? "submit" : "button"}
+            variant={btn.variant}
+            className={btn.className}
+            disabled={isDisabled}
+            loading={btn.isCommitAction && formState.isSubmitting}
+            loadingLabel={btn.loadingLabel}
+            leftIcon={renderButtonIcon(btn.icon)}
+            onClick={
+              isSubmitType
+                ? undefined
+                : () => {
+                    if (btn.onClick) {
+                      void btn.onClick({
+                        values: formState.values,
+                        store,
+                        reset: () => store.reset(),
+                      });
+                    } else if (btn.key === "reset") {
+                      store.reset();
+                    } else if (btn.key === "cancel" || btn.key === "close") {
+                      onCancel?.();
+                    }
+                  }
+            }
+          >
+            {btn.label}
+          </Button>
+        );
+      })}
     </div>
   );
 }

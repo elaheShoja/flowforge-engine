@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import clsx from "clsx";
 import { Collapse, Layout } from "@/engine/components";
 import { SectionProvider } from "../context/SectionContext";
 import { FormCondition } from "../dependencies";
@@ -177,6 +178,7 @@ function LayoutNodeRenderer({
       <Layout
         columns={layoutProps.columns ?? 12}
         gap={layoutProps.gap ?? "md"}
+        bordered={layoutProps.bordered}
         className={layoutProps.className ?? node.className}
         style={layoutProps.style as any}
       >
@@ -221,7 +223,7 @@ function SectionNodeRenderer({
   // SectionProvider cascades container-level clearOnHide to child fields
   const sectionChildren = (
     <SectionProvider clearOnHide={node.clearOnHide}>
-      <div className={node.className}>
+      <div className={clsx("ff-form-section__body", node.className)}>
         {node.children.map((child, idx) => (
           <SchemaNodeRenderer
             key={child.id ?? `${node.id ?? "section"}-${idx}`}
@@ -245,7 +247,7 @@ function SectionNodeRenderer({
         defaultOpen={node.defaultOpen ?? true}
       >
         {node.description && (
-          <p className="ff-typography--body-sm" style={{ marginBottom: "1rem" }}>
+          <p className="ff-typography--body-sm ff-form-section__description">
             {node.description}
           </p>
         )}
@@ -254,14 +256,14 @@ function SectionNodeRenderer({
     );
   } else {
     sectionElement = (
-      <div className={node.className}>
+      <div className={clsx("ff-form-section", node.className)}>
         {node.title && (
-          <h3 className="ff-typography--h4" style={{ marginBottom: "0.5rem" }}>
+          <h3 className="ff-typography--h4 ff-form-section__title">
             {node.title}
           </h3>
         )}
         {node.description && (
-          <p className="ff-typography--body-sm" style={{ marginBottom: "1rem" }}>
+          <p className="ff-typography--body-sm ff-form-section__description">
             {node.description}
           </p>
         )}

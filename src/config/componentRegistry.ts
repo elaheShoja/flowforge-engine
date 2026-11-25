@@ -187,6 +187,18 @@ export const componentRegistry: ComponentMeta[] = [
   },
 
   {
+    id: "live-code-editor",
+    name: "Live Code Editor",
+    category: "general",
+    description:
+      "A reusable split-pane live code editor modal with multi-tab support, instant preview evaluation, and diagnostic error reporting.",
+    docsPath: "/docs/components/live-code-editor",
+    playgroundPath: "/playground/live-code-editor",
+    status: "stable",
+    showInPlayground: true,
+  },
+
+  {
     id: "form-engine",
     name: "Form Engine",
     category: "form",

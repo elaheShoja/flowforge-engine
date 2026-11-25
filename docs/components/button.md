@@ -2,7 +2,7 @@
 
 The `Button` component is a reusable action control designed for FlowForge applications.
 
-It provides a consistent API for common button requirements while supporting variants, sizes, loading states, icons, disabled behavior, full-width layouts, and native HTML button attributes.
+It provides a consistent API for common button requirements while supporting semantic presets, variants, sizes, loading states, loading labels, icons, disabled behavior, full-width layouts, and native HTML button attributes.
 
 ---
 
@@ -14,9 +14,10 @@ It can be used independently or as part of larger FlowForge forms, workflows, di
 
 ### Key Features
 
+- Built-in semantic action presets (`submit`, `save`, `send`, `cancel`, `close`, `reset`, `back`, `delete`, `edit`)
 - Multiple visual variants
 - Five predefined sizes
-- Loading state
+- Loading state with optional `loadingLabel`
 - Disabled state
 - Full-width layout
 - Left and right icons
@@ -30,14 +31,18 @@ It can be used independently or as part of larger FlowForge forms, workflows, di
 ## Import
 
 ```tsx
-import { Button } from "@/engine/components";
+import {
+  Button,
+  buttonPresets,
+  getButtonPreset,
+} from "@/engine/components";
 ```
 
 ---
 
 ## Basic Usage
 
-The simplest way to use `Button` is to provide button content.
+The simplest way to use `Button` is to provide button content or a `label`.
 
 ```tsx
 <Button>
@@ -46,6 +51,44 @@ The simplest way to use `Button` is to provide button content.
 ```
 
 [Open Basic Usage in Playground](/playground/button?focusId=button-basic-usage)
+
+---
+
+## Button Presets
+
+`Button` provides reusable semantic presets for standard application actions. Passing `preset` automatically configures a sensible default `variant`, `leftIcon`, `type`, `label`, and `loadingLabel` while allowing any explicit prop to override the preset default.
+
+| Preset | Default Label | Loading Label | Default Variant | Default Icon | Default `type` |
+| --- | --- | --- | --- | --- | --- |
+| `submit` | `"Submit"` | `"Submitting..."` | `"primary"` | `"check"` | `"submit"` |
+| `save` | `"Save"` | `"Saving..."` | `"primary"` | `"save"` | `"button"` |
+| `send` | `"Send"` | `"Sending..."` | `"primary"` | `"send"` | `"button"` |
+| `cancel` | `"Cancel"` | — | `"outline"` | `"cancel"` | `"button"` |
+| `close` | `"Close"` | — | `"ghost"` | `"close"` | `"button"` |
+| `reset` | `"Reset"` | — | `"ghost"` | `"reset"` | `"button"` |
+| `back` | `"Back"` | — | `"outline"` | `"back"` | `"button"` |
+| `delete` | `"Delete"` | `"Deleting..."` | `"danger"` | `"delete"` | `"button"` |
+| `edit` | `"Edit"` | — | `"secondary"` | `"edit"` | `"button"` |
+
+### Using Presets
+
+```tsx
+<Button onClick="{handleSave}" preset="save"/>
+<Button onClick="{handleCancel}" preset="cancel"/>
+<Button onClick="{handleDelete}" preset="delete"/>
+```
+
+### Customizing Presets
+
+Any explicit prop (`label`, `children`, `variant`, `leftIcon`, `loadingLabel`, `type`) overrides the preset's default configuration:
+
+```tsx
+<Button label="Save Draft" preset="save" variant="secondary"/>
+
+<Button label="Remove Account" loading="{isDeleting}" loadingLabel="Removing..." preset="delete"/>
+```
+
+[Open Button Presets in Playground](/playground/button?focusId=button-presets)
 
 ---
 
@@ -73,7 +116,6 @@ The simplest way to use `Button` is to provide button content.
 
 [Open Primary Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-primary)
 
-
 ### Secondary
 
 ```tsx
@@ -83,7 +125,6 @@ The simplest way to use `Button` is to provide button content.
 ```
 
 [Open Secondary Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-secondary)
-
 
 ### Outline
 
@@ -95,7 +136,6 @@ The simplest way to use `Button` is to provide button content.
 
 [Open Outline Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-outline)
 
-
 ### Ghost
 
 ```tsx
@@ -105,7 +145,6 @@ The simplest way to use `Button` is to provide button content.
 ```
 
 [Open Ghost Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-ghost)
-
 
 ### Danger
 
@@ -117,7 +156,6 @@ The simplest way to use `Button` is to provide button content.
 
 [Open Delete Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-danger)
 
-
 ### Success
 
 ```tsx
@@ -127,7 +165,6 @@ The simplest way to use `Button` is to provide button content.
 ```
 
 [Open Success Button Variants in Playground](/playground/button?focusId=button-variants&innerFocusId=button-variant-success)
-
 
 ### Warning
 
@@ -183,22 +220,23 @@ The component supports five predefined sizes:
 
 ## Loading State
 
-Use `loading` when an asynchronous operation is in progress.
+Use `loading` when an asynchronous operation is in progress. Optionally supply `loadingLabel` (or rely on a preset's default `loadingLabel`) to swap the displayed label while loading.
 
 ```tsx
-<Button loading>
+<Button loading loadingLabel="Saving...">
   Save
 </Button>
+
+<Button loading preset="submit"/>
 ```
 
 When loading is enabled:
 
 - The button becomes disabled.
 - A loading spinner is displayed.
+- If `loadingLabel` is defined, it replaces the visible label while loading.
 - `aria-busy` is set to `true`.
 - The button cannot be activated.
-
-This is useful for operations such as submitting forms, saving data, or waiting for an API response.
 
 [Open Loading State in Playground](/playground/button?focusId=button-states&innerFocusId=button-state-loading)
 
@@ -238,15 +276,15 @@ This is useful for mobile layouts, form actions, and vertically stacked action g
 
 ## Icons
 
-Buttons can display icons before or after their content using `leftIcon` and `rightIcon`.
+Buttons can display icons before or after their content using `leftIcon` and `rightIcon` with FlowForge's `Icon` component.
 
 ### Left Icon
 
 ```tsx
-import { Save } from "lucide-react";
+import { Button, Icon } from "@/engine/components";
 
 <Button
-  leftIcon={<Save size={18} />}
+  leftIcon={<Icon name="save" size="{18}"/>}
 >
   Save
 </Button>
@@ -255,28 +293,12 @@ import { Save } from "lucide-react";
 ### Right Icon
 
 ```tsx
-import { ArrowRight } from "lucide-react";
+import { Button, Icon } from "@/engine/components";
 
 <Button
-  rightIcon={<ArrowRight size={18} />}
+  rightIcon={<Icon name="search" size="{18}"/>}
 >
-  Continue
-</Button>
-```
-
-### Both Icons
-
-```tsx
-import {
-  ArrowRight,
-  Save,
-} from "lucide-react";
-
-<Button
-  leftIcon={<Save size={18} />}
-  rightIcon={<ArrowRight size={18} />}
->
-  Save and Continue
+  Search
 </Button>
 ```
 
@@ -288,19 +310,18 @@ Icons are rendered as decorative content and are hidden from assistive technolog
 
 ## Button Without Text
 
-Although buttons can technically be rendered without `children`, icon-only buttons should provide an accessible label through the native `aria-label` attribute.
+Although buttons can technically be rendered without `children` or `label`, icon-only buttons should provide an accessible label through the native `aria-label` attribute.
 
 ```tsx
-import { Search } from "lucide-react";
+import { Button, Icon } from "@/engine/components";
 
 <Button
   variant="ghost"
+  iconOnly
   aria-label="Search"
-  leftIcon={<Search size={18} />}
+  leftIcon={<Icon name="search" size="{18}"/>}
 />
 ```
-
-When using icon-only buttons, always provide an accessible name.
 
 ---
 
@@ -308,37 +329,21 @@ When using icon-only buttons, always provide an accessible name.
 
 `Button` supports the native HTML button `type` attribute.
 
-The default type is:
-
-```tsx
-type="button"
-```
-
-### Button
+The default type is `"button"` (except for `preset="submit"`, which defaults to `"submit"`):
 
 ```tsx
 <Button type="button">
   Cancel
 </Button>
-```
 
-### Submit
-
-```tsx
 <Button type="submit">
   Submit
 </Button>
-```
 
-### Reset
-
-```tsx
 <Button type="reset">
   Reset
 </Button>
 ```
-
-The default `button` type helps prevent unintended form submission when the component is used inside a form.
 
 ---
 
@@ -347,8 +352,7 @@ The default `button` type helps prevent unintended form submission when the comp
 Because `ButtonProps` extends the native React button attributes, standard event handlers can be used.
 
 ```tsx
-<Button
-  onClick={() => {
+<Button onClick="{()"> {
     console.log("Button clicked");
   }}
 >
@@ -358,51 +362,14 @@ Because `ButtonProps` extends the native React button attributes, standard event
 
 ---
 
-## Loading and Disabled Behavior
-
-The `loading` state automatically behaves as a disabled state.
-
-```tsx
-<Button loading>
-  Saving...
-</Button>
-```
-
-Internally, the component treats the button as disabled when either `disabled` or `loading` is enabled.
-
-```text
-disabled = true
-       OR
-loading = true
-       ↓
-  Button disabled
-```
-
-This prevents users from triggering the same asynchronous action multiple times.
-
----
-
 ## Accessibility
 
 `Button` uses the native HTML `<button>` element and preserves standard browser accessibility behavior.
 
-The component also exposes additional state information:
-
-- `aria-disabled` reflects the effective disabled state.
+- `aria-disabled` reflects the effective disabled state (`disabled || loading`).
 - `aria-busy` indicates when the button is loading.
 - Decorative icons use `aria-hidden`.
 - Native `type` behavior is preserved.
-
-For icon-only buttons, provide an accessible name:
-
-```tsx
-<Button
-  aria-label="Search"
-  leftIcon={<Search size={18} />}
-/>
-```
-
-Button content should clearly communicate the action that will be performed.
 
 ---
 
@@ -412,9 +379,12 @@ Button content should clearly communicate the action that will be performed.
 
 | Property | Type | Default | Description |
 | --- | --- | --- | --- |
-| `children` | `ReactNode` | — | Button content |
-| `variant` | `"primary" \| "secondary" \| "outline" \| "ghost" \| "danger" \| "success" \| "warning"` | `"primary"` | Visual style of the button |
-| `size` | `"xs" \| "sm" \| "md" \| "lg" \| "xl"` | `"md"` | Controls the button size |
+| `preset` | `ButtonPresetName` | — | Semantic preset (`"submit" \| "save" \| "send" \| "cancel" \| "close" \| "reset" \| "back" \| "delete" \| "edit"`) |
+| `label` | `string` | — | Text label shorthand used when `children` are omitted |
+| `loadingLabel` | `string` | — | Text displayed while `loading={true}` |
+| `children` | `ReactNode` | — | Button content (takes precedence over `label` and preset default label) |
+| `variant` | `ButtonVariant` | `"primary"` | Visual style (`"primary" \| "secondary" \| "outline" \| "ghost" \| "danger" \| "success" \| "warning"`) |
+| `size` | `ButtonSize` | `"md"` | Button size (`"xs" \| "sm" \| "md" \| "lg" \| "xl"`) |
 | `loading` | `boolean` | `false` | Displays the loading spinner and disables the button |
 | `fullWidth` | `boolean` | `false` | Makes the button occupy the available width |
 | `noBorder` | `boolean` | `false` | Removes the button border |
@@ -427,138 +397,37 @@ Button content should clearly communicate the action that will be performed.
 
 In addition to these properties, `Button` supports the standard native React `ButtonHTMLAttributes<HTMLButtonElement>` properties.
 
----
+### Preset Types & Helpers
 
-## Native Button Attributes
+```typescript
+export type ButtonPresetName =
+  | "submit"
+  | "save"
+  | "send"
+  | "cancel"
+  | "close"
+  | "reset"
+  | "back"
+  | "delete"
+  | "edit";
 
-Because `ButtonProps` extends the native React button attributes, standard HTML button properties and event handlers can also be used.
+export interface ButtonPresetConfig {
+  label: string;
+  loadingLabel?: string;
+  variant: ButtonVariant;
+  icon: IconName;
+  type: "button" | "submit" | "reset";
+}
 
-For example:
-
-```tsx
-<Button
-  type="submit"
-  name="action"
-  value="save"
-  onClick={handleClick}
->
-  Save
-</Button>
+export const buttonPresets: Record<ButtonPresetName, ButtonPresetConfig>;
+export function getButtonPreset(name: ButtonPresetName): ButtonPresetConfig;
 ```
-
-This allows `Button` to preserve familiar native button behavior while providing a consistent FlowForge API.
-
----
-
-## Form Usage
-
-`Button` can be used directly inside native forms.
-
-```tsx
-<form onSubmit={handleSubmit}>
-  <Button type="submit">
-    Save
-  </Button>
-</form>
-```
-
-For asynchronous form submission:
-
-```tsx
-<Button
-  type="submit"
-  loading={isSubmitting}
->
-  Save
-</Button>
-```
-
-This allows the form logic to control the loading state while the Button handles the corresponding visual and interaction behavior.
-
----
-
-## Responsive Behavior
-
-The `Button` component can be used within responsive layouts.
-
-For buttons that should occupy the available width:
-
-```tsx
-<Button fullWidth>
-  Continue
-</Button>
-```
-
-Higher-level layout components are responsible for defining spacing, alignment, grouping, and responsive positioning.
-
----
-
-## Design Considerations
-
-`Button` is intentionally kept independent from business-specific logic.
-
-Its primary responsibilities are:
-
-1. Rendering the native button control.
-2. Managing visual variants and sizes.
-3. Managing loading and disabled states.
-4. Supporting icons.
-5. Providing accessible state information.
-6. Preserving native button behavior.
-7. Supporting responsive width behavior.
-
-Business-specific concerns such as API requests, permissions, workflows, validation, and persistence should remain outside the component.
 
 ---
 
 ## Form Engine Integration
 
-`Button` can be used as an action component inside FlowForge forms and higher-level application workflows.
-
-A higher-level form configuration may eventually describe actions such as:
-
-```ts
-{
-  type: "button",
-  action: "submit",
-  label: "Save"
-}
-```
-
-The Form Builder or Form Engine can resolve the configuration to the corresponding FlowForge Button component.
-
-```text
-Form Definition
-      ↓
-Form Builder
-      ↓
-Action Registry
-      ↓
-Button
-      ↓
-Form Engine
-      ↓
-Workflow / Submission
-```
-
-The Button itself remains independent from the form engine implementation.
-
----
-
-## Future Improvements
-
-Potential future capabilities include:
-
-- Additional visual variants
-- Link-style buttons
-- Button groups
-- Loading text support
-- Tooltip integration
-- Advanced accessibility metadata
-- Form Engine action integration
-- Permission-aware actions
-
-These capabilities should be introduced only when required by the FlowForge architecture.
+`Button` and `buttonPresets` are decoupled from the Form Engine so they can be used across forms, modals, tabs, and dashboards. Inside `<Form>`, `FormActionBar` automatically resolves public action buttons (`submit`, `save`, `send`, `cancel`, `close`, `reset`, `back`, `delete`, `edit`) from `buttonPresets` while supporting label, variant, icon, and handler overrides.
 
 ---
 

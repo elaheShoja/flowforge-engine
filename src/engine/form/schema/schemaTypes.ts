@@ -2,7 +2,7 @@ import type {
   GridSpan,
   LayoutGap,
   ResponsiveProp,
-} from "@/engine/components/layout/Layout/Layout.types";
+} from "@/engine/components";
 import type { ValidationRule } from "@/engine/validation";
 import type { DependencyRule } from "../dependencies/types";
 import type { SerializationMode } from "../submission/types";
@@ -18,6 +18,12 @@ export interface LayoutContainerConfig {
    * @default "md"
    */
   gap?: LayoutGap;
+
+  /**
+   * Applies a standard FlowForge container border, radius, and inner padding.
+   * @default false
+   */
+  bordered?: boolean;
 
   /**
    * Optional CSS class.

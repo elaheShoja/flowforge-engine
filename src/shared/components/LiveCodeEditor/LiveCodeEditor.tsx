@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import clsx from "clsx";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Button, Icon } from "@/engine/components";
 import type { LiveCodeEditorProps } from "./LiveCodeEditor.types";
 import "./LiveCodeEditor.css";
 
@@ -24,10 +24,30 @@ export function LiveCodeEditor({
   });
 
   const [copied, setCopied] = useState(false);
+  const prevOpenRef = useRef(false);
 
-  // Sync code map when tabs change externally while modal opens
+  // Initialize active tab and code buffers only when the editor opens or tabs prop changes
   useEffect(() => {
+    const justOpened = open && !prevOpenRef.current;
+    prevOpenRef.current = open;
+
     if (!open) return;
+
+    if (justOpened) {
+      const freshCodeMap: Record<string, string> = {};
+      tabs.forEach((tab) => {
+        freshCodeMap[tab.id] = tab.initialCode;
+      });
+      setCodeByTab(freshCodeMap);
+
+      if (defaultTabId && tabs.some((t) => t.id === defaultTabId)) {
+        setActiveTabId(defaultTabId);
+      } else if (tabs[0]) {
+        setActiveTabId(tabs[0].id);
+      }
+      return;
+    }
+
     setCodeByTab((prev) => {
       const next = { ...prev };
       tabs.forEach((tab) => {
@@ -37,14 +57,18 @@ export function LiveCodeEditor({
       });
       return next;
     });
-    if (defaultTabId && tabs.some((t) => t.id === defaultTabId)) {
-      setActiveTabId(defaultTabId);
-    } else if (!tabs.some((t) => t.id === activeTabId) && tabs[0]) {
-      setActiveTabId(tabs[0].id);
-    }
-  }, [open, tabs, defaultTabId, activeTabId]);
 
-  // Close on Escape key
+    setActiveTabId((prevId) => {
+      if (tabs.some((t) => t.id === prevId)) {
+        return prevId;
+      }
+      if (defaultTabId && tabs.some((t) => t.id === defaultTabId)) {
+        return defaultTabId;
+      }
+      return tabs[0]?.id ?? "";
+    });
+  }, [open, tabs, defaultTabId]);
+
   useEffect(() => {
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -99,7 +123,7 @@ export function LiveCodeEditor({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Ignore clipboard failures in restricted environments
+      // Ignore clipboard failures
     }
   };
 
@@ -128,52 +152,49 @@ export function LiveCodeEditor({
             {tabs.length > 1 && (
               <div className="ff-live-editor__tabs" role="tablist">
                 {tabs.map((tab) => (
-                  <button
+                  <Button
                     key={tab.id}
-                    type="button"
+                    size="xs"
+                    variant={tab.id === currentTab.id ? "primary" : "ghost"}
                     role="tab"
                     aria-selected={tab.id === currentTab.id}
-                    className={clsx(
-                      "ff-live-editor__tab",
-                      tab.id === currentTab.id && "ff-live-editor__tab--active"
-                    )}
                     onClick={() => setActiveTabId(tab.id)}
                   >
                     {tab.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
 
-            <button
-              type="button"
-              className="ff-live-editor__action-btn"
+            <Button
+              preset="reset"
+              size="xs"
+              variant="outline"
+              label="Reset Code"
               onClick={handleReset}
-            >
-              Reset Code
-            </button>
+            />
 
-            <button
-              type="button"
-              className="ff-live-editor__action-btn"
-              onClick={handleCopy}
+            <Button
+              size="xs"
+              variant="secondary"
+              leftIcon={<Icon name={copied ? "check" : "copy"} size={14} />}
+              onClick={() => void handleCopy()}
             >
               {copied ? "Copied!" : "Copy Code"}
-            </button>
+            </Button>
 
-            <button
-              type="button"
-              className="ff-live-editor__close-btn"
+            <Button
+              preset="close"
+              size="xs"
+              variant="danger"
               onClick={onClose}
-            >
-              Close Editor
-            </button>
+            />
           </div>
         </div>
 
         <div className="ff-live-editor__body">
           <div className="ff-live-editor__pane ff-live-editor__pane--code">
-            <div className="ff-live-editor__pane-bar ff-live-editor__pane-bar--code">
+            <div className="ff-live-editor__pane-bar">
               <span>Editable Source ({currentTab.label})</span>
               <span className="ff-live-editor__badge">{currentTab.language}</span>
             </div>
@@ -200,7 +221,7 @@ export function LiveCodeEditor({
           </div>
 
           <div className="ff-live-editor__pane ff-live-editor__pane--preview">
-            <div className="ff-live-editor__pane-bar ff-live-editor__pane-bar--preview">
+            <div className="ff-live-editor__pane-bar">
               <span>Live Rendered Result</span>
               <span className="ff-live-editor__badge ff-live-editor__badge--live">
                 Instant Sync

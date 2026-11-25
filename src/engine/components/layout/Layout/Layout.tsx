@@ -5,6 +5,8 @@ import {
 import clsx from "clsx";
 
 import {
+  LAYOUT_BORDERED_CLASS,
+  LAYOUT_ITEM_BORDERED_CLASS,
   LAYOUT_ITEM_CLASS,
   LAYOUT_ROOT_CLASS,
 } from "./Layout.styles";
@@ -111,7 +113,7 @@ function getGapValue(gap: LayoutGap): string {
 ========================================================= */
 
 const LayoutItem = forwardRef<HTMLDivElement, LayoutItemProps>(
-  ({ children, colSpan, rowSpan, className, ...props }, ref) => {
+  ({ children, colSpan, rowSpan, bordered = false, className, ...props }, ref) => {
     const colSpanClasses = resolveResponsiveClasses(colSpan, getColSpanClass);
     const rowSpanClasses = resolveResponsiveClasses(rowSpan, getRowSpanClass);
 
@@ -120,6 +122,7 @@ const LayoutItem = forwardRef<HTMLDivElement, LayoutItemProps>(
         ref={ref}
         className={clsx(
           LAYOUT_ITEM_CLASS,
+          bordered && LAYOUT_ITEM_BORDERED_CLASS,
           colSpanClasses,
           rowSpanClasses,
           className
@@ -144,6 +147,7 @@ const LayoutRoot = forwardRef<HTMLDivElement, LayoutProps>(
       children,
       columns = 1,
       gap = "md",
+      bordered = false,
       className,
       style: customStyle,
       ...props
@@ -160,7 +164,12 @@ const LayoutRoot = forwardRef<HTMLDivElement, LayoutProps>(
     return (
       <div
         ref={ref}
-        className={clsx(LAYOUT_ROOT_CLASS, columnClasses, className)}
+        className={clsx(
+          LAYOUT_ROOT_CLASS,
+          bordered && LAYOUT_BORDERED_CLASS,
+          columnClasses,
+          className
+        )}
         style={style}
         {...props}
       >

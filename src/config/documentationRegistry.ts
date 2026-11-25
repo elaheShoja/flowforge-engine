@@ -246,6 +246,19 @@ export const documentationGroups: DocumentationGroup[] = [
         componentId: "layout",
         playgroundPath: "/playground/layout",
       },
+
+      {
+        id: "live-code-editor",
+        title: "Live Code Editor",
+        description:
+          "A reusable split-pane live code editor with multi-tab support and instant live preview rendering.",
+        section: "components",
+        path: "/docs/components/live-code-editor",
+        contentPath: "components/live-code-editor.md",
+        order: 17,
+        componentId: "live-code-editor",
+        playgroundPath: "/playground/live-code-editor",
+      },
     ],
   },
 

@@ -3,9 +3,11 @@ import {
   useEffect,
   useMemo,
   useRef,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import clsx from "clsx";
+import type { LayoutGap } from "@/engine/components";
 import { createFormStore } from "./FormStore";
 import { FormProvider, useFormContext } from "./FormContext";
 import { FormActionBar } from "./FormActionBar";
@@ -21,12 +23,35 @@ import type { FormSchema } from "../schema/schemaTypes";
 import { executeSubmitPipeline } from "../submission/submitPipeline";
 import type { FormProps, FormStore, FormValues } from "./types";
 
+import "./Form.css";
+
+const GAP_VALUES: Record<Exclude<LayoutGap, number>, string> = {
+  xs: "var(--space-xs)",
+  sm: "var(--space-sm)",
+  md: "var(--space-md)",
+  lg: "var(--space-lg)",
+  xl: "var(--space-xl)",
+};
+
+function resolveFormGap(gap: LayoutGap): string {
+  if (typeof gap === "number") {
+    return `${gap}px`;
+  }
+  return GAP_VALUES[gap] ?? GAP_VALUES.lg;
+}
+
+type FormFieldsetStyle = CSSProperties & {
+  "--ff-form-gap"?: string;
+};
+
 function SchemaTreeBridge({
   schema,
   componentRegistry,
+  defaultGap,
 }: {
   schema: FormSchema;
   componentRegistry: FormComponentRegistry;
+  defaultGap: LayoutGap;
 }) {
   const store = useFormContext();
   const graphRef = useRef<DependencyGraph | null>(null);
@@ -42,17 +67,21 @@ function SchemaTreeBridge({
     };
   }, []);
 
-  const rootLayout = schema.layout ?? { columns: 12, gap: "md" };
+  const rootLayout = {
+    columns: 12 as const,
+    gap: defaultGap,
+    ...schema.layout,
+  };
 
   return (
     <div className="ff-form-schema-body">
       {schema.title && (
-        <h2 className="ff-typography--h3" style={{ marginBottom: "0.5rem" }}>
+        <h2 className="ff-typography--h3 ff-form-schema-body__title">
           {schema.title}
         </h2>
       )}
       {schema.description && (
-        <p className="ff-typography--body" style={{ marginBottom: "1.5rem" }}>
+        <p className="ff-typography--body ff-form-schema-body__description">
           {schema.description}
         </p>
       )}
@@ -81,6 +110,7 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
     clearOnHide,
     enableReinitialize = false,
     disabled = false,
+    gap = "lg",
 
     onSubmit,
     submitService,
@@ -159,6 +189,10 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
     });
   };
 
+  const fieldsetStyle: FormFieldsetStyle = {
+    "--ff-form-gap": resolveFormGap(gap),
+  };
+
   return (
     <FormProvider store={store}>
       <form
@@ -170,12 +204,14 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
       >
         <fieldset
           disabled={disabled}
-          style={{ border: "none", padding: 0, margin: 0, minWidth: 0 }}
+          className="ff-form__fields"
+          style={fieldsetStyle}
         >
           {normalizedSchema ? (
             <SchemaTreeBridge
               schema={normalizedSchema}
               componentRegistry={componentRegistry}
+              defaultGap={gap}
             />
           ) : (
             children

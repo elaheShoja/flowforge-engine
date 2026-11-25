@@ -7,6 +7,13 @@
   gap: var(--ff-layout-gap, var(--space-md));
 }
 
+.ff-layout--bordered {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  background-color: var(--color-background);
+}
+
 /* =========================================================
    Base Columns (1–12)
 ========================================================= */
@@ -87,6 +94,13 @@
 
 .ff-layout__item {
   min-width: 0;
+}
+
+.ff-layout__item--bordered {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-lg);
+  background-color: var(--color-background);
 }
 
 /* =========================================================

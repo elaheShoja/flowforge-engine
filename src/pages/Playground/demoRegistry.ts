@@ -14,18 +14,18 @@ import FlagDemo from "./demos/FlagDemo";
 import GroupInputDemo from "./demos/GroupInputDemo";
 import InputTypeDemo from "./demos/InputTypeDemo";
 import LayoutDemo from "./demos/LayoutDemo";
+import LiveCodeEditorDemo from "./demos/LiveCodeEditorDemo";
 import FormGeneratorDemo from "./demos/FormGeneratorDemo";
 
 export type PlaygroundDemo = ComponentType<{
   focusId?: string;
   innerFocusId?: string;
 }>;
-  
 
 export const playgroundRegistry: Record<
   string,
   PlaygroundDemo
-> = { 
+> = {
   input: InputDemo,
   "input-type": InputTypeDemo,
   textarea: TextareaDemo,
@@ -38,8 +38,9 @@ export const playgroundRegistry: Record<
   button: ButtonDemo,
   spinner: SpinnerDemo,
   collapse: CollapseDemo,
-  "collapse-group": CollapseGroupDemo, 
+  "collapse-group": CollapseGroupDemo,
   layout: LayoutDemo,
+  "live-code-editor": LiveCodeEditorDemo,
   "form-engine": FormGeneratorDemo,
   "form-generator": FormGeneratorDemo,
 };

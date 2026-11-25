@@ -1,40 +1,39 @@
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import clsx from "clsx";
 import {
   Button,
+  Checkbox,
   Collapse,
   CollapseGroup,
+  Input,
   Layout,
+  Select,
+  Textarea,
   Typography,
 } from "@/engine/components";
 import {
-  Form,
-  Input,
-  InputType,
-  Textarea,
-  Select,
-  Checkbox,
-  Switch,
-  Radio,
-  GroupInput,
+  Checkbox as FormCheckbox,
   createConnectedField,
+  Form,
   FormServiceRegistry,
-  type FormSchema,
-  type FieldSchemaNode,
-  type CustomButtonConfig,
-  type FormButtonsConfig,
-  type SerializationMode,
+  GroupInput as FormGroupInput,
+  Input as FormInput,
+  InputType as FormInputType,
+  Radio as FormRadio,
+  Select as FormSelect,
+  Switch as FormSwitch,
+  Textarea as FormTextarea,
 } from "@/engine/form";
-import {
-  validationRegistry,
-  type ValidationRule,
-  type ValidationRuleType,
-} from "@/engine/validation";
-import {
-  LiveCodeEditor,
-  type LiveCodeTab,
-} from "@/shared/components/LiveCodeEditor";
+import { validationRegistry } from "@/engine/validation";
+import { LiveCodeEditor } from "@/shared/components";
 import "../Playground.css";
+import "./FormGeneratorDemo.css";
 
 interface FormGeneratorDemoProps {
   focusId?: string;
@@ -42,266 +41,35 @@ interface FormGeneratorDemoProps {
 }
 
 /* ============================================================================
-   Shared Constants & Sample Data
+   Inferred Component API Types (Zero Separate Type Imports)
 ============================================================================ */
 
-const DEPARTMENT_OPTIONS: Record<string, Array<{ value: string; label: string }>> = {
-  de: [
-    { value: "berlin-eng", label: "Berlin — Engineering HQ" },
-    { value: "munich-ops", label: "Munich — Cloud Operations" },
-    { value: "frankfurt-fin", label: "Frankfurt — Fintech Services" },
-  ],
-  us: [
-    { value: "sf-core", label: "San Francisco — Core Platform" },
-    { value: "ny-enterprise", label: "New York — Enterprise Sales" },
-    { value: "austin-infra", label: "Austin — Infrastructure" },
-  ],
-  uk: [
-    { value: "london-fin", label: "London — Global FinTech" },
-    { value: "cambridge-ai", label: "Cambridge — AI Research" },
-  ],
-};
-
-const JSON_MODE_SCHEMA: FormSchema = {
-  id: "json-mode-onboarding",
-  title: "Organization Onboarding (JSON Schema)",
-  description:
-    "Compiled directly by <Form schema={...} /> into FlowForge 12-column Layout grids and connected controls.",
-  layout: { columns: 12, gap: "md" },
-  children: [
-    {
-      type: "field",
-      name: "organizationName",
-      component: "input",
-      label: "Organization Legal Name",
-      placeholder: "Acme Technologies GmbH",
-      required: true,
-      rules: [{ type: "minLength", value: 3 }],
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "contactEmail",
-      component: "input-type",
-      label: "Primary Contact Email",
-      placeholder: "ops@acme.de",
-      required: true,
-      rules: [{ type: "email" }],
-      props: { type: "email" },
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "country",
-      component: "select",
-      label: "Operating Country",
-      required: true,
-      colSpan: { base: 12, md: 6 },
-      props: {
-        options: [
-          { value: "de", label: "Germany (DE)" },
-          { value: "us", label: "United States (US)" },
-          { value: "uk", label: "United Kingdom (UK)" },
-        ],
-      },
-    },
-    {
-      type: "field",
-      name: "department",
-      component: "select",
-      label: "Regional Hub",
-      colSpan: { base: 12, md: 6 },
-      props: {
-        options: DEPARTMENT_OPTIONS.de,
-        placeholder: "Select regional hub...",
-      },
-      condition: [
-        {
-          type: "filterOptions",
-          parentField: "country",
-          optionsMap: DEPARTMENT_OPTIONS,
-          resetOnChange: true,
-        },
-      ],
-    },
-    {
-      type: "field",
-      name: "acceptPolicy",
-      component: "checkbox",
-      label: "I confirm that the organizational metadata is accurate.",
-      required: true,
-      colSpan: 12,
-    },
-  ],
-};
-
-const JSX_MODE_SOURCE = `<Form
-  initialValues={{ fullName: "Alex Mercer", country: "de", notifyTeam: true }}
-  submitParam={{ source: "jsx-showcase" }}
-  buttons={{
-    submit: { label: "Save Profile" },
-    cancel: true,
-  }}
-  onCancel={() => console.log("Cancelled")}
-  onSubmit={(payload) => console.log("Submitted:", payload)}
->
-  <Layout columns={12} gap="md">
-    <Layout.Item colSpan={{ base: 12, md: 6 }}>
-      <Input
-        name="fullName"
-        label="Full Name"
-        placeholder="Enter full name"
-        required
-        rules={[{ type: "minLength", value: 3 }]}
-      />
-    </Layout.Item>
-
-    <Layout.Item colSpan={{ base: 12, md: 6 }}>
-      <InputType
-        type="email"
-        name="email"
-        label="Work Email"
-        placeholder="alex@company.com"
-        required
-        rules={[{ type: "email" }]}
-      />
-    </Layout.Item>
-
-    <Layout.Item colSpan={{ base: 12, md: 6 }}>
-      <Select
-        name="country"
-        label="Country"
-        required
-        options={[
-          { value: "de", label: "Germany" },
-          { value: "us", label: "United States" },
-        ]}
-      />
-    </Layout.Item>
-
-    <Layout.Item colSpan={{ base: 12, md: 6 }}>
-      <Switch name="notifyTeam" label="Notify Team on Save" />
-    </Layout.Item>
-
-    <Layout.Item colSpan={12}>
-      <Textarea name="notes" label="Notes" rows={2} placeholder="Optional notes..." />
-    </Layout.Item>
-  </Layout>
-</Form>`;
-
-const VALIDATION_SCHEMA: FormSchema = {
-  id: "validation-essential-showcase",
-  title: "Essential Validation Rules",
-  description:
-    "All rules execute through @/engine/validation and validationRegistry. Blur any field or edit its value to see live feedback.",
-  layout: { columns: 12, gap: "md" },
-  children: [
-    {
-      type: "field",
-      name: "requiredField",
-      component: "input",
-      label: "Required & Non-Empty Text",
-      placeholder: "Cannot be empty or whitespace only",
-      helperText: "Uses { type: 'required' } + { type: 'trimmed' }",
-      required: true,
-      rules: [{ type: "trimmed" }],
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "emailField",
-      component: "input-type",
-      label: "Strict Email Validation",
-      placeholder: "Try elahe@gmail.c vs elahe@gmail.com",
-      helperText: "Requires valid local-part and >= 2-letter TLD",
-      required: true,
-      rules: [{ type: "email" }],
-      props: { type: "email" },
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "numericScore",
-      component: "input",
-      label: "Numeric & Range (10 – 100)",
-      placeholder: "Enter digits between 10 and 100",
-      helperText: "Combines numeric, integer, and between: [10, 100]",
-      required: true,
-      rules: [
-        { type: "numeric" },
-        { type: "integer" },
-        { type: "between", value: [10, 100] },
-      ],
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "accountPassword",
-      component: "input-type",
-      label: "Password Policy (Min 8 chars + Pattern)",
-      placeholder: "At least 8 chars with 1 uppercase & 1 number",
-      helperText: "Uses minLength: 8 and regex pattern",
-      required: true,
-      rules: [
-        { type: "minLength", value: 8 },
-        {
-          type: "pattern",
-          value: "^(?=.*[A-Z])(?=.*\\d).+$",
-          message: "Must contain at least one uppercase letter and one digit.",
-        },
-      ],
-      props: { type: "password" },
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "confirmTerms",
-      component: "checkbox",
-      label: "Required Boolean Agreement (Must be checked)",
-      required: true,
-      colSpan: 12,
-    },
-  ],
-};
+type FormComponentProps = ComponentProps<typeof Form>;
+type FormSchema = NonNullable<FormComponentProps["schema"]>;
+type FieldSchemaNode = Extract<FormSchema["children"][number], { type: "field" }>;
+type ValidationRule = NonNullable<FieldSchemaNode["rules"]>[number];
+type ValidationRuleType = ValidationRule["type"];
+type FormButtonsConfig = Exclude<NonNullable<FormComponentProps["buttons"]>, boolean>;
+type CustomButtonConfig = NonNullable<FormComponentProps["customButtons"]>[number];
+type SerializationMode = NonNullable<FormComponentProps["serializationMode"]>;
+type EditorTab = ComponentProps<typeof LiveCodeEditor>["tabs"][number];
 
 /* ============================================================================
-   Custom Connected Component Example (createConnectedField)
+   Payload Serialization Inspector Helper (Supports JSON & Native FormData)
 ============================================================================ */
 
-interface StarRatingProps {
-  name?: string;
-  label?: string;
-  value?: number;
-  error?: string;
-  disabled?: boolean;
-  onChange?: (val: number) => void;
-}
-
-function StarRatingControl({
-  label = "Service Rating",
-  value = 0,
-  error,
-  disabled,
-  onChange,
-}: StarRatingProps) {
-  return (
-    <div className="ff-fg-rating">
-      <span className="ff-fg-rating__label">{label}</span>
-      <div className="ff-fg-rating__stars" role="radiogroup" aria-label={label}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            type="button"
-            disabled={disabled}
-            aria-label={`${star} Stars`}
-            className={clsx(
-              "ff-fg-rating__star-btn",
-              star <= value && "ff-fg-rating__star-btn--active"
-            )}
+function formatSerializedPayload(payload: unknown): unknown {
+  if (typeof FormData !== "undefined" && payload instanceof FormData) {
+    const entries: Record<string, unknown> = {};
+    payload.forEach((value, key) => {
+      let serializedVal: unknown = value;
+      if (value instanceof File) {
+        const mimeType = value.type ? value.type : "application/octet-stream";
+        serializedVal = `File(${value.name},${value.size}B, ${mimeType})`; } if (key in entries) { const existing = entries[key]; entries[key] = Array.isArray(existing) ? [...existing, serializedVal] : [existing, serializedVal]; } else { entries[key] = serializedVal; } }); return { serializationFormat: "FormData", entries, }; } return payload; }  /* ============================================================================ Shared Constants & Sample Data ============================================================================ */  const DEPARTMENT_OPTIONS: Record<string, Array<{ value: string; label: string }>> = { de: [ { value: "berlin-eng", label: "Berlin — Engineering HQ" }, { value: "munich-ops", label: "Munich — Cloud Operations" }, { value: "frankfurt-fin", label: "Frankfurt — Fintech Services" }, ], us: [ { value: "sf-core", label: "San Francisco — Core Platform" }, { value: "ny-enterprise", label: "New York — Enterprise Sales" }, { value: "austin-infra", label: "Austin — Infrastructure" }, ], uk: [ { value: "london-fin", label: "London — Global FinTech" }, { value: "cambridge-ai", label: "Cambridge — AI Research" }, ], };  const JSON_MODE_SCHEMA: FormSchema = { id: "json-mode-onboarding", title: "Organization Onboarding (JSON Schema)", description: "Compiled directly by <Form schema={...} /> into FlowForge 12-column Layout grids and connected controls.", layout: { columns: 12, gap: "md" }, children: [ { type: "field", name: "organizationName", component: "input", label: "Organization Legal Name", placeholder: "Acme Technologies GmbH", required: true, rules: [{ type: "minLength", value: 3 }], colSpan: { base: 12, md: 6 }, }, { type: "field", name: "contactEmail", component: "input-type", label: "Primary Contact Email", placeholder: "ops@acme.de", required: true, rules: [{ type: "email" }], props: { type: "email" }, colSpan: { base: 12, md: 6 }, }, { type: "field", name: "country", component: "select", label: "Operating Country", required: true, colSpan: { base: 12, md: 6 }, props: { options: [ { value: "de", label: "Germany (DE)" }, { value: "us", label: "United States (US)" }, { value: "uk", label: "United Kingdom (UK)" }, ], }, }, { type: "field", name: "department", component: "select", label: "Regional Hub", colSpan: { base: 12, md: 6 }, props: { options: DEPARTMENT_OPTIONS.de, placeholder: "Select regional hub...", }, condition: [ { type: "filterOptions", parentField: "country", optionsMap: DEPARTMENT_OPTIONS, resetOnChange: true, }, ], }, { type: "field", name: "acceptPolicy", component: "checkbox", label: "I confirm that the organizational metadata is accurate.", required: true, colSpan: 12, }, ], };  const VALIDATION_SCHEMA: FormSchema = { id: "validation-essential-showcase", title: "Essential Validation Rules", description: "All rules execute through Form's built-in validation engine. Blur any field or edit its value to see live feedback.", layout: { columns: 12, gap: "md" }, children: [ { type: "field", name: "requiredField", component: "input", label: "Required & Non-Empty Text", placeholder: "Cannot be empty or whitespace only", helperText: "Uses { type: 'required' } + { type: 'trimmed' }", required: true, rules: [{ type: "trimmed" }], colSpan: { base: 12, md: 6 }, }, { type: "field", name: "emailField", component: "input-type", label: "Strict Email Validation", placeholder: "Try elahe@gmail.c vs elahe@gmail.com", helperText: "Requires valid local-part and >= 2-letter TLD", required: true, rules: [{ type: "email" }], props: { type: "email" }, colSpan: { base: 12, md: 6 }, }, { type: "field", name: "numericScore", component: "input", label: "Numeric & Range (10 – 100)", placeholder: "Enter digits between 10 and 100", helperText: "Combines numeric, integer, and between: [10, 100]", required: true, rules: [ { type: "numeric" }, { type: "integer" }, { type: "between", value: [10, 100] }, ], colSpan: { base: 12, md: 6 }, }, { type: "field", name: "accountPassword", component: "input-type", label: "Password Policy (Min 8 chars + Pattern)", placeholder: "At least 8 chars with 1 uppercase & 1 number", helperText: "Uses minLength: 8 and regex pattern", required: true, rules: [ { type: "minLength", value: 8 }, { type: "pattern", value: "^(?=.*[A-Z])(?=.*\\d).+$", message: "Must contain at least one uppercase letter and one digit.", }, ], props: { type: "password" }, colSpan: { base: 12, md: 6 }, }, { type: "field", name: "confirmTerms", component: "checkbox", label: "Required Boolean Agreement (Must be checked)", required: true, colSpan: 12, }, ], };  /* ============================================================================ Custom Connected Component Example (Form.createConnectedField) ============================================================================ */  interface StarRatingProps { name?: string; label?: string; value?: number; error?: string; disabled?: boolean; onChange?: (val: number) => void; }  function StarRatingControl({ label = "Service Rating", value = 0, error, disabled, onChange, }: StarRatingProps) { return ( <div className="ff-fg-rating"> <span className="ff-fg-rating__label">{label}</span> <div className="ff-fg-rating__stars" role="radiogroup" aria-label={label}> {[1, 2, 3, 4, 5].map((star) => ( <Button key={star} size="xs" variant={star <= value ? "warning" : "outline"} disabled={disabled} aria-label={`${star} Stars`}
             onClick={() => onChange?.(star)}
           >
             ★
-          </button>
+          </Button>
         ))}
       </div>
       {error && <p className="ff-fg-error-text">{error}</p>}
@@ -319,12 +87,21 @@ const ConnectedStarRating = createConnectedField<StarRatingProps, number>(
 );
 
 /* ============================================================================
-   Helper: Build JSX String from Dynamic Playground Config
+   Clean JSX Formatting & Live TSX Evaluation Engine
 ============================================================================ */
 
-function generateJsxFromConfig(
+function formatJsxProp(value: unknown, baseIndent = 2): string {
+  const raw = JSON.stringify(value, null, 2);
+  const pad = " ".repeat(baseIndent);
+  return raw
+    .split("\n")
+    .map((line, index) => (index === 0 ? line : `${pad}${line}`))
+    .join("\n");
+}
+
+function buildFormAttributesLines(
   formConfig: {
-    validationMode: "onBlur" | "onChange" | "onSubmit";
+    validationMode: "onBlur" | "onChange";
     clearOnHide: boolean;
     enableReinitialize: boolean;
     disabled: boolean;
@@ -332,73 +109,1116 @@ function generateJsxFromConfig(
     stickyButtons: boolean | "mobile";
     submitService: string;
   },
-  initialValuesJson: string,
-  submitParamJson: string,
+  initialValues: Record<string, unknown>,
+  submitParam: Record<string, unknown>,
+  buttonsConfig: FormButtonsConfig,
+  customButtons: CustomButtonConfig[],
+  indent = 6
+): string[] {
+  const pad = " ".repeat(indent);
+  const lines: string[] = [
+    `${pad}initialValues={${formatJsxProp(initialValues, indent)}}`,
+    `${pad}validationMode="${formConfig.validationMode}"`,
+    `${pad}clearOnHide={${formConfig.clearOnHide}}`,
+    `${pad}enableReinitialize={${formConfig.enableReinitialize}}`,
+    `${pad}disabled={${formConfig.disabled}}`,
+    `${pad}serializationMode="${formConfig.serializationMode}"`,
+    `${pad}stickyButtons={${JSON.stringify(formConfig.stickyButtons)}}`,
+  ];
+
+  if (formConfig.submitService) {
+    lines.push(`${pad}submitService="${formConfig.submitService}"`);
+  }
+  if (Object.keys(submitParam).length > 0) {
+    lines.push(`${pad}submitParam={${formatJsxProp(submitParam, indent)}}`);
+  }
+  lines.push(`${pad}buttons={${formatJsxProp(buttonsConfig, indent)}}`);
+  if (customButtons.length > 0) {
+    lines.push(
+      `${pad}customButtons={${formatJsxProp(customButtons, indent)}}`
+    );
+  }
+  lines.push(`${pad}onCancel={() => console.log("Cancelled")}`); lines.push( `${pad}onSubmit={(payload) => console.log("Submitted:", payload)}`
+  );
+
+  return lines;
+}
+
+function generateJsxFromConfig(
+  formConfig: {
+    validationMode: "onBlur" | "onChange";
+    clearOnHide: boolean;
+    enableReinitialize: boolean;
+    disabled: boolean;
+    serializationMode: SerializationMode;
+    stickyButtons: boolean | "mobile";
+    submitService: string;
+  },
+  initialValues: Record<string, unknown>,
+  submitParam: Record<string, unknown>,
   fields: FieldSchemaNode[],
   buttonsConfig: FormButtonsConfig,
   customButtons: CustomButtonConfig[]
 ): string {
   const fieldLines = fields
     .map((f) => {
-      const span = typeof f.colSpan === "number" ? f.colSpan : 12;
-      const reqAttr = f.required ? " required" : "";
-      const placeholderAttr = f.placeholder
-        ? ` placeholder="${f.placeholder}"`
-        : "";
-      const rulesAttr =
-        f.rules && f.rules.length > 0
-          ? ` rules={${JSON.stringify(f.rules)}}`
-          : "";
+      const span =
+        typeof f.colSpan === "number" || typeof f.colSpan === "object"
+          ? formatJsxProp(f.colSpan, 4)
+          : "12";
+      const lines: string[] = [`    <Layout.Item colSpan={${span}}>`];  let tag = "Form.Input"; if (f.component === "input-type") tag = "Form.InputType"; else if (f.component === "textarea") tag = "Form.Textarea"; else if (f.component === "select") tag = "Form.Select"; else if (f.component === "checkbox") tag = "Form.Checkbox"; else if (f.component === "switch") tag = "Form.Switch"; else if (f.component === "radio") tag = "Form.Radio";  lines.push(`      <${tag}`);
+      lines.push(`        name="${f.name}"`); lines.push(`        label="${f.label ?? f.name}"`);
 
-      let tag = "Input";
-      let extraProps = "";
       if (f.component === "input-type") {
-        tag = "InputType";
-        extraProps = ` type="${(f.props?.type as string) || "email"}"`;
-      } else if (f.component === "textarea") {
-        tag = "Textarea";
-        extraProps = " rows={3}";
+        const inputTypeVal =
+          typeof f.props?.type === "string" && f.props.type.length > 0
+            ? f.props.type
+            : "email";
+        lines.push(`        type="${inputTypeVal}"`); } else if (f.component === "textarea") { lines.push(`        rows={${Number(f.props?.rows ?? 3)}}`);
       } else if (f.component === "select") {
-        tag = "Select";
-        extraProps = ` options={${JSON.stringify(
-          f.props?.options ?? [
-            { value: "opt1", label: "Option 1" },
-            { value: "opt2", label: "Option 2" },
-          ]
-        )}}`;
-      } else if (f.component === "checkbox") {
-        tag = "Checkbox";
-      } else if (f.component === "switch") {
-        tag = "Switch";
+        const opts = f.props?.options ?? [
+          { value: "opt1", label: "Option 1" },
+          { value: "opt2", label: "Option 2" },
+        ];
+        lines.push(`        options={${formatJsxProp(opts, 8)}}`); }  if (f.placeholder) { lines.push(`        placeholder="${f.placeholder}"`);
+      }
+      if (f.helperText) {
+        lines.push(`        helperText="${f.helperText}"`); } if (f.required) { lines.push(`        required`); } if (f.disabled) { lines.push(`        disabled`); } if (f.rules && f.rules.length > 0) { lines.push(`        rules={${formatJsxProp(f.rules, 8)}}`);
       }
 
-      return `    <Layout.Item colSpan={${span}}>
-      <${tag} name="${f.name}" label="${f.label ?? f.name}"${extraProps}${placeholderAttr}${reqAttr}${rulesAttr} />
-    </Layout.Item>`;
+      lines.push(`      />`);
+      lines.push(`    </Layout.Item>`);
+      return lines.join("\n");
     })
-    .join("\n");
+    .join("\n\n");
 
-  return `<Form
-  initialValues={${initialValuesJson}}
-  validationMode="${formConfig.validationMode}"
-  clearOnHide={${formConfig.clearOnHide}}
-  enableReinitialize={${formConfig.enableReinitialize}}
-  disabled={${formConfig.disabled}}
-  serializationMode="${formConfig.serializationMode}"
-  stickyButtons={${JSON.stringify(formConfig.stickyButtons)}}${
-    formConfig.submitService ? `\n  submitService="${formConfig.submitService}"` : ""
-  }
-  submitParam={${submitParamJson}}
-  buttons={${JSON.stringify(buttonsConfig)}}
-  customButtons={${JSON.stringify(customButtons)}}
-  onCancel={() => console.log("Cancelled")}
-  onSubmit={(payload) => console.log("Submitted:", payload)}
->
+  const attrLines = buildFormAttributesLines(
+    formConfig,
+    initialValues,
+    submitParam,
+    buttonsConfig,
+    customButtons,
+    6
+  );
+
+  return `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const FORM_FIELDS = (
   <Layout columns={12} gap="md">
 ${fieldLines}
   </Layout>
-</Form>`;
+);
+
+export function ConfiguredJsxForm() {
+  return (
+    <Form
+${attrLines.join("\n")}
+    >
+      {FORM_FIELDS}
+    </Form>
+  );
+}`;
 }
+
+function generateSchemaModeJsxFromConfig(
+  formConfig: {
+    validationMode: "onBlur" | "onChange";
+    clearOnHide: boolean;
+    enableReinitialize: boolean;
+    disabled: boolean;
+    serializationMode: SerializationMode;
+    stickyButtons: boolean | "mobile";
+    submitService: string;
+  },
+  initialValues: Record<string, unknown>,
+  submitParam: Record<string, unknown>,
+  schema: FormSchema,
+  buttonsConfig: FormButtonsConfig,
+  customButtons: CustomButtonConfig[]
+): string {
+  const attrLines = [
+    ...buildFormAttributesLines(
+      formConfig,
+      initialValues,
+      submitParam,
+      buttonsConfig,
+      customButtons,
+      6
+    ),
+    `      schema={FORM_SCHEMA}`,
+  ];
+
+  return `import { Form } from "@/engine/form";
+
+const FORM_SCHEMA = ${formatJsxProp(schema, 0)};
+
+export function ConfiguredSchemaForm() {
+  return (
+    <Form
+${attrLines.join("\n")}
+    />
+  );
+}`;
+}
+
+/**
+ * Evaluates a JS/TSX expression inside `{ ... }` safely without throwing on unquoted keys.
+ */
+function evaluateJsxExpression(
+  expr: string,
+  scope: Record<string, unknown> = {}
+): unknown {
+  const trimmed = expr.trim();
+  if (trimmed in scope) {
+    return scope[trimmed];
+  }
+  if (trimmed === "true") return true;
+  if (trimmed === "false") return false;
+  if (trimmed === "null") return null;
+  if (trimmed === "undefined") return undefined;
+  if (/^-?\d+(\.\d+)?$/.test(trimmed)) return Number(trimmed);
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1);
+  }
+  if (/^\(.*?\)\s*=>/.test(trimmed) || /^[a-zA-Z_$][\w$]*\s*=>/.test(trimmed)) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    const scopeKeys = Object.keys(scope);
+    const scopeVals = Object.values(scope);
+    // eslint-disable-next-line no-new-func
+    return Function(...scopeKeys, `"use strict"; return (${trimmed});`)(
+      ...scopeVals
+    );
+  }
+}
+
+/**
+ * Extracts top-level `const IDENTIFIER ... = ...;` declarations from TSX source
+ * so `<Form schema={FORM_SCHEMA}>` and `{FORM_FIELDS}` resolve cleanly in live preview.
+ */
+function extractTopLevelConstBindings(source: string): {
+  bindings: Record<string, unknown>;
+  resolvedSource: string;
+} {
+  const bindings: Record<string, unknown> = {};
+  let resolvedSource = source;
+
+  const constRegex = /\bconst\s+([A-Z_][A-Z0-9_]*)(?:\s*:\s*[^=]+)?\s*=\s*/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = constRegex.exec(source)) !== null) {
+    const varName = match[1];
+    let i = match.index + match[0].length;
+    while (i < source.length && /\s/.test(source[i])) i++;
+
+    const opener = source[i];
+    if (opener === "{" || opener === "[") {
+      const closer = opener === "{" ? "}" : "]";
+      let depth = 0;
+      const start = i;
+      let inStr: string | null = null;
+      while (i < source.length) {
+        const ch = source[i];
+        if (inStr) {
+          if (ch === "\\" && i + 1 < source.length) {
+            i += 2;
+            continue;
+          }
+          if (ch === inStr) inStr = null;
+        } else {
+          if (ch === '"' || ch === "'" || ch === "`") inStr = ch;
+          else if (ch === opener) depth++;
+          else if (ch === closer) {
+            depth--;
+            if (depth === 0) {
+              i++;
+              break;
+            }
+          }
+        }
+        i++;
+      }
+      const rawLiteral = source.slice(start, i);
+      bindings[varName] = evaluateJsxExpression(rawLiteral, bindings);
+    } else if (opener === "(") {
+      let depth = 0;
+      const start = i + 1;
+      let inStr: string | null = null;
+      while (i < source.length) {
+        const ch = source[i];
+        if (inStr) {
+          if (ch === "\\" && i + 1 < source.length) {
+            i += 2;
+            continue;
+          }
+          if (ch === inStr) inStr = null;
+        } else {
+          if (ch === '"' || ch === "'" || ch === "`") inStr = ch;
+          else if (ch === "(") depth++;
+          else if (ch === ")") {
+            depth--;
+            if (depth === 0) break;
+          }
+        }
+        i++;
+      }
+      const jsxBlock = source.slice(start, i).trim();
+      resolvedSource = resolvedSource.replace(
+        new RegExp(`\\{\\s*${varName}\\s*\\}`, "g"),
+        jsxBlock
+      );
+    }
+  }
+
+  return { bindings, resolvedSource };
+}
+
+/**
+ * Extracts all JSX props from an opening tag's attribute string:
+ * supports `prop="str"`, `prop={expr}`, and boolean flags (`required`, `disabled`, `bordered`).
+ */
+function parseJsxAttributes(
+  attrSource: string,
+  scope: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const props: Record<string, unknown> = {};
+  let i = 0;
+  const len = attrSource.length;
+
+  while (i < len) {
+    while (i < len && /\s/.test(attrSource[i])) i++;
+    if (i >= len) break;
+
+    const nameStart = i;
+    while (i < len && /[a-zA-Z0-9_$-]/.test(attrSource[i])) i++;
+    const name = attrSource.slice(nameStart, i);
+    if (!name) {
+      i++;
+      continue;
+    }
+
+    while (i < len && /\s/.test(attrSource[i])) i++;
+
+    if (attrSource[i] !== "=") {
+      props[name] = true;
+      continue;
+    }
+
+    i++;
+    while (i < len && /\s/.test(attrSource[i])) i++;
+
+    const quote = attrSource[i];
+    if (quote === '"' || quote === "'") {
+      i++;
+      let strVal = "";
+      while (i < len && attrSource[i] !== quote) {
+        if (attrSource[i] === "\\" && i + 1 < len) {
+          strVal += attrSource[i + 1];
+          i += 2;
+        } else {
+          strVal += attrSource[i];
+          i++;
+        }
+      }
+      if (attrSource[i] !== quote) {
+        throw new Error(`Unterminated string literal for prop "${name}".`);
+      }
+      i++;
+      props[name] = strVal;
+    } else if (attrSource[i] === "{") {
+      let depth = 0;
+      const exprStart = i + 1;
+      let inStr: string | null = null;
+      while (i < len) {
+        const ch = attrSource[i];
+        if (inStr) {
+          if (ch === "\\" && i + 1 < len) {
+            i += 2;
+            continue;
+          }
+          if (ch === inStr) inStr = null;
+        } else {
+          if (ch === '"' || ch === "'" || ch === "`") {
+            inStr = ch;
+          } else if (ch === "{") {
+            depth++;
+          } else if (ch === "}") {
+            depth--;
+            if (depth === 0) break;
+          }
+        }
+        i++;
+      }
+      if (depth !== 0) {
+        throw new Error(`Unclosed brace "{" in prop "${name}".`);
+      }
+      const expr = attrSource.slice(exprStart, i);
+      i++;
+      try {
+        props[name] = evaluateJsxExpression(expr, scope);
+      } catch (err) {
+        throw new Error(
+          `Invalid expression in prop "${name}": ${
+            err instanceof Error ? err.message : String(err)
+          }`
+        );
+      }
+    } else {
+      throw new Error(`Expected string or "{...}" value for prop "${name}".`);
+    }
+  }
+
+  return props;
+}
+
+/**
+ * Finds the end index of an opening JSX tag (`>` or `/>`), ignoring `>` inside `{...}` or quotes.
+ */
+function findTagEnd(source: string, startIndex: number): { end: number; selfClosing: boolean } {
+  let depth = 0;
+  let inStr: string | null = null;
+  for (let i = startIndex; i < source.length; i++) {
+    const ch = source[i];
+    if (inStr) {
+      if (ch === "\\" && i + 1 < source.length) {
+        i++;
+        continue;
+      }
+      if (ch === inStr) inStr = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      inStr = ch;
+    } else if (ch === "{") {
+      depth++;
+    } else if (ch === "}") {
+      depth--;
+    } else if (depth === 0 && ch === ">") {
+      const prevChar = source[i - 1];
+      return { end: i, selfClosing: prevChar === "/" };
+    }
+  }
+  throw new Error("Unclosed JSX tag: missing '>'.");
+}
+
+const CONTROL_TAG_TO_COMPONENT: Record<string, string> = {
+  Input: "input",
+  "Form.Input": "input",
+  InputType: "input-type",
+  "Form.InputType": "input-type",
+  Select: "select",
+  "Form.Select": "select",
+  Textarea: "textarea",
+  "Form.Textarea": "textarea",
+  Checkbox: "checkbox",
+  "Form.Checkbox": "checkbox",
+  Switch: "switch",
+  "Form.Switch": "switch",
+  Radio: "radio",
+  "Form.Radio": "radio",
+  GroupInput: "group-input",
+  "Form.GroupInput": "group-input",
+};
+
+const FIELD_TAG_REGEX =
+  /<(Layout\.Item|(?:Form\.)?(?:Input|InputType|Select|Textarea|Checkbox|Switch|Radio|GroupInput))\b/;
+const CONTROL_ONLY_REGEX =
+  /<((?:Form\.)?(?:Input|InputType|Select|Textarea|Checkbox|Switch|Radio|GroupInput))\b/;
+
+/**
+ * Parses either `<Form schema={...} ... />` or `<Form ...><Layout ...>...</Layout></Form>`
+ * from live edited TSX code into concrete `FormProps` and `FormSchema` for instant preview rendering.
+ */
+function parseLiveFormTsx(rawSource: string): {
+  formProps: Record<string, unknown>;
+  schema: FormSchema;
+} {
+  const { bindings, resolvedSource: source } =
+    extractTopLevelConstBindings(rawSource);
+
+  const formMatch = /<Form\b/.exec(source);
+  if (!formMatch) {
+    throw new Error('Code must contain a "<Form ...>" root element.');
+  }
+
+  const formOpenStart = formMatch.index + "<Form".length;
+  const { end: formOpenEnd, selfClosing: formSelfClosing } = findTagEnd(
+    source,
+    formOpenStart
+  );
+  const rawFormAttr = source.slice(
+    formOpenStart,
+    formSelfClosing ? formOpenEnd - 1 : formOpenEnd
+  );
+  const formProps = parseJsxAttributes(rawFormAttr, bindings);
+
+  if (formProps.schema && typeof formProps.schema === "object") {
+    const explicitSchema = formProps.schema as FormSchema;
+    if (!Array.isArray(explicitSchema.children)) {
+      throw new Error('The "schema" prop must include a "children" array.');
+    }
+    return { formProps, schema: explicitSchema };
+  }
+
+  if (formSelfClosing) {
+    throw new Error(
+      'Self-closing "<Form />" requires a "schema={...}" prop, or wrap child controls inside "<Form>...</Form>".'
+    );
+  }
+
+  const closeFormIdx = source.lastIndexOf("</Form>");
+  if (closeFormIdx === -1 || closeFormIdx < formOpenEnd) {
+    throw new Error('Missing closing "</Form>" tag.');
+  }
+
+  const innerBody = source.slice(formOpenEnd + 1, closeFormIdx);
+
+  let layoutColumns: any = 12;
+  let layoutGap: any = "md";
+  let layoutBordered: boolean | undefined = undefined;
+
+  const layoutMatch = /<Layout\b/.exec(innerBody);
+  if (layoutMatch) {
+    const layoutOpenStart = layoutMatch.index + "<Layout".length;
+    const { end: layoutOpenEnd, selfClosing: layoutSelfClosing } = findTagEnd(
+      innerBody,
+      layoutOpenStart
+    );
+    const layoutAttrs = parseJsxAttributes(
+      innerBody.slice(
+        layoutOpenStart,
+        layoutSelfClosing ? layoutOpenEnd - 1 : layoutOpenEnd
+      ),
+      bindings
+    );
+    if (layoutAttrs.columns !== undefined) layoutColumns = layoutAttrs.columns;
+    if (layoutAttrs.gap !== undefined) layoutGap = layoutAttrs.gap;
+    if (layoutAttrs.bordered !== undefined)
+      layoutBordered = Boolean(layoutAttrs.bordered);
+  }
+
+  const children: FieldSchemaNode[] = [];
+  let cursor = 0;
+
+  while (cursor < innerBody.length) {
+    const nextTagMatch = FIELD_TAG_REGEX.exec(innerBody.slice(cursor));
+    if (!nextTagMatch) break;
+
+    const tagName = nextTagMatch[1];
+    const tagStart = cursor + nextTagMatch.index;
+    const attrStart = tagStart + 1 + tagName.length;
+    const { end: tagEnd, selfClosing } = findTagEnd(innerBody, attrStart);
+    const attrs = parseJsxAttributes(
+      innerBody.slice(attrStart, selfClosing ? tagEnd - 1 : tagEnd),
+      bindings
+    );
+
+    if (tagName === "Layout.Item") {
+      if (selfClosing) {
+        cursor = tagEnd + 1;
+        continue;
+      }
+      const itemCloseIdx = innerBody.indexOf("</Layout.Item>", tagEnd + 1);
+      if (itemCloseIdx === -1) {
+        throw new Error('Missing closing "</Layout.Item>" tag.');
+      }
+      const itemInner = innerBody.slice(tagEnd + 1, itemCloseIdx);
+      const ctrlMatch = CONTROL_ONLY_REGEX.exec(itemInner);
+      if (ctrlMatch) {
+        const ctrlName = ctrlMatch[1];
+        const ctrlAttrStart = ctrlMatch.index + 1 + ctrlName.length;
+        const { end: ctrlEnd, selfClosing: ctrlSelfClosing } = findTagEnd(
+          itemInner,
+          ctrlAttrStart
+        );
+        const ctrlAttrs = parseJsxAttributes(
+          itemInner.slice(
+            ctrlAttrStart,
+            ctrlSelfClosing ? ctrlEnd - 1 : ctrlEnd
+          ),
+          bindings
+        );
+        children.push(
+          buildFieldNodeFromAttrs(ctrlName, ctrlAttrs, attrs.colSpan, attrs.rowSpan)
+        );
+      }
+      cursor = itemCloseIdx + "</Layout.Item>".length;
+    } else {
+      children.push(buildFieldNodeFromAttrs(tagName, attrs));
+      cursor = tagEnd + 1;
+    }
+  }
+
+  if (children.length === 0) {
+    throw new Error(
+      "No FlowForge form controls (<Form.Input />, <Form.Select />, etc.) were found inside <Form>."
+    );
+  }
+
+  return {
+    formProps,
+    schema: {
+      id: "live-parsed-jsx-schema",
+      layout: {
+        columns: layoutColumns,
+        gap: layoutGap,
+        ...(layoutBordered !== undefined ? { bordered: layoutBordered } : {}),
+      },
+      children,
+    },
+  };
+}
+
+function buildFieldNodeFromAttrs(
+  tagName: string,
+  attrs: Record<string, unknown>,
+  colSpan?: unknown,
+  rowSpan?: unknown
+): FieldSchemaNode {
+  const {
+    name,
+    label,
+    helperText,
+    tooltip,
+    placeholder,
+    required,
+    disabled,
+    defaultValue,
+    rules,
+    clearOnHide,
+    fullWidth,
+    className,
+    ...componentSpecificProps
+  } = attrs;
+
+  if (!name || typeof name !== "string") {
+    throw new Error(`<${tagName} /> requires a string "name" prop.`);
+  }
+
+  return {
+    type: "field",
+    name,
+    component: CONTROL_TAG_TO_COMPONENT[tagName] ?? "input",
+    ...(label !== undefined ? { label: String(label) } : {}),
+    ...(helperText !== undefined ? { helperText: String(helperText) } : {}),
+    ...(tooltip !== undefined ? { tooltip: String(tooltip) } : {}),
+    ...(placeholder !== undefined ? { placeholder: String(placeholder) } : {}),
+    ...(required !== undefined ? { required: Boolean(required) } : {}),
+    ...(disabled !== undefined ? { disabled: Boolean(disabled) } : {}),
+    ...(defaultValue !== undefined ? { defaultValue } : {}),
+    ...(Array.isArray(rules) ? { rules: rules as ValidationRule[] } : {}),
+    ...(clearOnHide !== undefined ? { clearOnHide: Boolean(clearOnHide) } : {}),
+    ...(fullWidth !== undefined ? { fullWidth: Boolean(fullWidth) } : {}),
+    ...(className !== undefined ? { className: String(className) } : {}),
+    ...(colSpan !== undefined ? { colSpan: colSpan as any } : {}),
+    ...(rowSpan !== undefined ? { rowSpan: rowSpan as any } : {}),
+    ...(Object.keys(componentSpecificProps).length > 0
+      ? { props: componentSpecificProps }
+      : {}),
+  };
+}
+
+function renderLiveFormFromTsx(
+  code: string,
+  handlers: {
+    onSubmit?: (payload: unknown) => void | Promise<void>;
+    onCancel?: () => void;
+    buttonHandlers?: Record<string, (values: any) => void | Promise<void>>;
+    serviceRegistry?: FormServiceRegistry;
+    beforeSubmit?: (values: any) => any;
+    onSubmitSuccess?: (response: unknown) => void;
+    onSubmitError?: (err: unknown) => void;
+  }
+): ReactNode {
+  const { formProps, schema } = parseLiveFormTsx(code);
+
+  return (
+    <Form
+      schema={schema}
+      initialValues={(formProps.initialValues as Record<string, unknown>) ?? {}}
+      validationMode={
+        (formProps.validationMode as "onBlur" | "onChange" | "onSubmit") ??
+        "onBlur"
+      }
+      clearOnHide={
+        formProps.clearOnHide !== undefined
+          ? Boolean(formProps.clearOnHide)
+          : true
+      }
+      enableReinitialize={Boolean(formProps.enableReinitialize)}
+      disabled={Boolean(formProps.disabled)}
+      serializationMode={
+        (formProps.serializationMode as SerializationMode) ?? "auto"
+      }
+      stickyButtons={
+        (formProps.stickyButtons as boolean | "mobile") ?? "mobile"
+      }
+      submitService={
+        typeof formProps.submitService === "string" && formProps.submitService
+          ? formProps.submitService
+          : undefined
+      }
+      submitParam={
+        formProps.submitParam as Record<string, unknown> | undefined
+      }
+      buttons={formProps.buttons as FormButtonsConfig | false | undefined}
+      customButtons={formProps.customButtons as CustomButtonConfig[] | undefined}
+      buttonHandlers={handlers.buttonHandlers}
+      serviceRegistry={handlers.serviceRegistry}
+      beforeSubmit={handlers.beforeSubmit}
+      onSubmit={handlers.onSubmit}
+      onSubmitSuccess={handlers.onSubmitSuccess}
+      onSubmitError={handlers.onSubmitError}
+      onCancel={handlers.onCancel}
+    />
+  );
+}
+
+/* ============================================================================
+   Static Formatted TSX Examples (Single Form Import, Schema/JSX Outside <Form />)
+============================================================================ */
+
+const JSON_MODE_COMPONENT_SOURCE = `import { Form } from "@/engine/form";
+
+const ONBOARDING_SCHEMA = ${formatJsxProp(JSON_MODE_SCHEMA, 0)};
+
+export function OrganizationOnboardingForm() {
+  return (
+    <Form
+      initialValues={{
+        organizationName: "FlowForge GmbH",
+        country: "de",
+      }}
+      buttons={{
+        submit: { label: "Register Organization" },
+        cancel: true,
+      }}
+      onCancel={() => console.log("Cancelled")}
+      onSubmit={(payload) => console.log("Submitted:", payload)}
+      schema={ONBOARDING_SCHEMA}
+    />
+  );
+}`;
+
+const JSX_MODE_SOURCE = `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const PROFILE_FIELDS = (
+  <Layout columns={12} gap="md">
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="fullName"
+        label="Full Name"
+        placeholder="Enter full name"
+        required
+        rules={[
+          {
+            type: "minLength",
+            value: 3,
+          },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInputType
+        type="email"
+        name="email"
+        label="Work Email"
+        placeholder="alex@company.com"
+        required
+        rules={[
+          {
+            type: "email",
+          },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSelect
+        name="country"
+        label="Country"
+        required
+        options={[
+          { value: "de", label: "Germany" },
+          { value: "us", label: "United States" },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSwitch
+        name="notifyTeam"
+        label="Notify Team on Save"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={12}>
+      <FormTextarea
+        name="notes"
+        label="Notes"
+        rows={2}
+        placeholder="Optional notes..."
+      />
+    </Layout.Item>
+  </Layout>
+);
+
+export function UserProfileForm() {
+  return (
+    <Form
+      initialValues={{
+        fullName: "Alex Mercer",
+        country: "de",
+        notifyTeam: true,
+      }}
+      submitParam={{ source: "jsx-showcase" }}
+      buttons={{
+        submit: { label: "Save Profile" },
+        cancel: true,
+      }}
+      onCancel={() => console.log("Cancelled")}
+      onSubmit={(payload) => console.log("Submitted:", payload)}
+    >
+      {PROFILE_FIELDS}
+    </Form>
+  );
+}`;
+
+const VALIDATION_COMPONENT_SOURCE = `import { Form } from "@/engine/form";
+
+const VALIDATION_RULES_SCHEMA = ${formatJsxProp(VALIDATION_SCHEMA, 0)};
+
+export function ValidationShowcaseForm() {
+  return (
+    <Form
+      validationMode="onChange"
+      buttons={{
+        submit: { label: "Verify & Submit" },
+      }}
+      onSubmit={(payload) => console.log("Validated Payload:", payload)}
+      schema={VALIDATION_RULES_SCHEMA}
+    />
+  );
+}`;
+
+const LIFECYCLE_COMPONENT_SOURCE = `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const LIFECYCLE_FIELDS = (
+  <Layout columns={12} gap="md">
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="workspaceName"
+        label="Workspace Name (Auto-trimmed in beforeSubmit)"
+        required
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSelect
+        name="planTier"
+        label="Subscription Tier"
+        options={[
+          { value: "starter", label: "Starter" },
+          { value: "enterprise", label: "Enterprise" },
+        ]}
+      />
+    </Layout.Item>
+  </Layout>
+);
+
+export function LifecycleServiceForm() {
+  return (
+    <Form
+      initialValues={{
+        workspaceName: "  flowforge-enterprise  ",
+        planTier: "enterprise",
+      }}
+      submitService="organization.create"
+      submitParam={{
+        region: "eu-central-1",
+        apiVersion: "v2",
+      }}
+      buttons={{
+        submit: { label: "Dispatch to Service" },
+        cancel: true,
+      }}
+      customButtons={[
+        {
+          id: "archive-draft",
+          label: "Archive Draft (Service)",
+          handler: "draft.archive",
+          icon: "info",
+          variant: "secondary",
+        },
+      ]}
+      beforeSubmit={async (values) => {
+        const trimmed = String(values.workspaceName ?? "").trim();
+        return {
+          ...values,
+          workspaceName: trimmed,
+          normalizedSlug: trimmed.toLowerCase().replace(/\\s+/g, "-"),
+        };
+      }}
+      onSubmitSuccess={(response) => console.log("Success:", response)}
+      onCancel={() => console.log("Cancelled")}
+    >
+      {LIFECYCLE_FIELDS}
+    </Form>
+  );
+}`;
+
+const DEPENDENCIES_COMPONENT_SOURCE = `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const DEPENDENCIES_FIELDS = (
+  <Layout columns={12} gap="md">
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSelect
+        name="country"
+        label="Country"
+        options={[
+          { value: "de", label: "Germany (DE)" },
+          { value: "us", label: "United States (US)" },
+          { value: "uk", label: "United Kingdom (UK)" },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="vatNumber"
+        label="VAT Registration ID"
+        placeholder="DE123456789"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={12}>
+      <FormSwitch
+        name="includeBilling"
+        label="Include Billing Details"
+      />
+    </Layout.Item>
+  </Layout>
+);
+
+export function DependenciesShowcaseForm() {
+  return (
+    <Form
+      clearOnHide={true}
+      initialValues={{
+        country: "de",
+        vatNumber: "DE99887766",
+        internalMemo: "Preserved even when Collapse drawer closes",
+      }}
+      buttons={{
+        submit: { label: "Inspect Active Values" },
+      }}
+      onSubmit={(payload) => console.log("Submitted:", payload)}
+    >
+      {DEPENDENCIES_FIELDS}
+    </Form>
+  );
+}`;
+
+const BUTTONS_COMPONENT_SOURCE = `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const ORDER_FIELDS = (
+  <Layout columns={12} gap="md">
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="customerName"
+        label="Customer Name"
+        placeholder="Required to unlock Submit"
+        required
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="poNumber"
+        label="Purchase Order #"
+        placeholder="PO-2026-01"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInputType
+        type="email"
+        name="billingEmail"
+        label="Billing Contact Email"
+        placeholder="billing@company.com"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSelect
+        name="shippingCountry"
+        label="Shipping Country"
+        options={[
+          { value: "de", label: "Germany" },
+          { value: "nl", label: "Netherlands" },
+          { value: "at", label: "Austria" },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="shippingCity"
+        label="Shipping City"
+        placeholder="Hamburg"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput
+        name="postalCode"
+        label="Postal Code"
+        placeholder="20095"
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={12}>
+      <FormTextarea
+        name="deliveryNotes"
+        label="Delivery Instructions"
+        rows={2}
+        placeholder="Dock hours, gate code, or handling notes..."
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={12}>
+      <FormSwitch
+        name="expressShipping"
+        label="Priority Express Dispatch"
+      />
+    </Layout.Item>
+  </Layout>
+);
+
+export function ActionButtonsForm() {
+  return (
+    <Form
+      stickyButtons="mobile"
+      buttons={{
+        submit: {
+          label: "Confirm Order",
+          loadingLabel: "Submitting...",
+          icon: "check",
+        },
+        cancel: {
+          label: "Discard",
+          icon: "close",
+        },
+      }}
+      customButtons={[
+        {
+          id: "preview-quote",
+          label: "Preview Quote",
+          handler: "previewQuote",
+          icon: "info",
+          variant: "secondary",
+        },
+      ]}
+      onCancel={() => console.log("Cancelled")}
+      onSubmit={(payload) => console.log("Submitted:", payload)}
+    >
+      {ORDER_FIELDS}
+    </Form>
+  );
+}`;
+
+const COMPONENT_GALLERY_SOURCE = `import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
+
+const GALLERY_FIELDS = (
+  <Layout columns={12} gap="md">
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInput name="textInput" label="Input (Clearable)" clearable />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormInputType type="search" name="searchInput" label="InputType (Search)" />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormSelect
+        name="selectInput"
+        label="Select (Searchable)"
+        searchable
+        options={[
+          { value: "ts", label: "TypeScript 5" },
+          { value: "react", label: "React 19" },
+          { value: "vite", label: "Vite" },
+        ]}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+      <FormTextarea
+        name="textareaInput"
+        label="Textarea (Auto-Resize)"
+        rows={2}
+      />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 4 }}>
+      <FormCheckbox name="checkboxInput" label="Checkbox Control" />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 4 }}>
+      <FormSwitch name="switchInput" label="Switch Control" />
+    </Layout.Item>
+
+    <Layout.Item colSpan={{ base: 12, md: 4 }}>
+      <FormRadio name="radioInput" label="Radio Control" />
+    </Layout.Item>
+
+    <Layout.Item colSpan={12}>
+      <FormGroupInput
+        name="groupData"
+        label="GroupInput (Composite Object)"
+        items={[
+          { name: "city", componentName: "Input", label: "City" },
+          { name: "postalCode", componentName: "Input", label: "Postal Code" },
+        ]}
+      />
+    </Layout.Item>
+  </Layout>
+);
+
+export function ComponentGalleryForm() {
+  return (
+    <Form
+      initialValues={{
+        textInput: "Standard Input",
+        searchInput: "FlowForge",
+        selectInput: "ts",
+        switchInput: true,
+        checkboxInput: true,
+        radioInput: true,
+        groupData: { city: "Hamburg", postalCode: "20095" },
+      }}
+      buttons={{
+        submit: { label: "Inspect All Controls" },
+      }}
+      onSubmit={(payload) => console.log("Submitted:", payload)}
+    >
+      {GALLERY_FIELDS}
+    </Form>
+  );
+}`;
 
 /* ============================================================================
    Main Component: FormGeneratorDemo
@@ -425,7 +1245,6 @@ export default function FormGeneratorDemo({
       : ["demo-playground", "demo-json-mode", "demo-jsx-mode", "demo-validation"]
   );
 
-  // Scroll to innerFocusId anchor if provided via deep link
   useEffect(() => {
     if (!innerFocusId) return;
     const el = document.getElementById(innerFocusId);
@@ -435,13 +1254,13 @@ export default function FormGeneratorDemo({
   }, [innerFocusId]);
 
   /* --------------------------------------------------------------------------
-     Live Code Editor Modal State (Reusable W3Schools-Style Window)
+     Live Code Editor Modal State
   -------------------------------------------------------------------------- */
   const [editorState, setEditorState] = useState<{
     open: boolean;
     title: string;
     subtitle?: string;
-    tabs: LiveCodeTab[];
+    tabs: EditorTab[];
     defaultTabId?: string;
   }>({
     open: false,
@@ -452,7 +1271,7 @@ export default function FormGeneratorDemo({
   const openEditor = (
     title: string,
     subtitle: string,
-    tabs: LiveCodeTab[],
+    tabs: EditorTab[],
     defaultTabId?: string
   ) => {
     setEditorState({
@@ -472,7 +1291,7 @@ export default function FormGeneratorDemo({
   >("fields");
 
   const [pgFormProps, setPgFormProps] = useState<{
-    validationMode: "onBlur" | "onChange" | "onSubmit";
+    validationMode: "onBlur" | "onChange";
     clearOnHide: boolean;
     enableReinitialize: boolean;
     disabled: boolean;
@@ -608,7 +1427,6 @@ export default function FormGeneratorDemo({
     [pgFields]
   );
 
-  // Add new field helper
   const [newFieldType, setNewFieldType] = useState<string>("input");
   const [newFieldName, setNewFieldName] = useState<string>("");
   const [newFieldLabel, setNewFieldLabel] = useState<string>("");
@@ -645,7 +1463,7 @@ export default function FormGeneratorDemo({
   };
 
   /* --------------------------------------------------------------------------
-     Section 2 & 3: JSON & JSX Mode Inspector States
+     Section 2, 3 & 4: JSON, JSX & Validation Output States
   -------------------------------------------------------------------------- */
   const [jsonModeOutput, setJsonModeOutput] = useState<unknown>(null);
   const [jsxModeOutput, setJsxModeOutput] = useState<unknown>(null);
@@ -655,17 +1473,27 @@ export default function FormGeneratorDemo({
      Section 5: Lifecycle Actions & Service Integration State
   -------------------------------------------------------------------------- */
   const [lifecycleLogs, setLifecycleLogs] = useState<
-    Array<{ step: string; detail: string; time: string }>
+    Array<{
+      step: string;
+      detail: string;
+      time: string;
+      status?: "ok" | "aborted";
+    }>
   >([]);
   const [lifecycleResponse, setLifecycleResponse] = useState<unknown>(null);
 
-  const appendLifecycleLog = (step: string, detail: string) => {
+  const appendLifecycleLog = (
+    step: string,
+    detail: string,
+    status: "ok" | "aborted" = "ok"
+  ) => {
     setLifecycleLogs((prev) => [
       ...prev,
       {
         step,
         detail,
         time: new Date().toISOString().split("T")[1].replace("Z", ""),
+        status,
       },
     ]);
   };
@@ -673,21 +1501,41 @@ export default function FormGeneratorDemo({
   const lifecycleServiceRegistry = useMemo(() => {
     const registry = new FormServiceRegistry();
     registry.register("organization.create", async (payload) => {
-      appendLifecycleLog(
-        "4. FormServiceRegistry ('organization.create')",
-        `Dispatched merged payload: ${JSON.stringify(payload)}`
+      const proceedSubmit = window.confirm(
+        `Stage 2 — onSubmit / Service Dispatch ('organization.create'):\n\nSerialized payload to submit:\n${JSON.stringify(
+          formatSerializedPayload(payload),
+          null,
+          2
+        )}\n\nClick OK to dispatch to service, or Cancel to abort.`
       );
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      if (!proceedSubmit) {
+        appendLifecycleLog(
+          "3. onSubmit Aborted by User",
+          "User cancelled submission at the onSubmit confirmation prompt.",
+          "aborted"
+        );
+        throw new Error("Submission cancelled by user at onSubmit stage.");
+      }
+
+      appendLifecycleLog(
+        "3. onSubmit / Form.ServiceRegistry ('organization.create')",
+        `Dispatched merged payload: ${JSON.stringify(
+          formatSerializedPayload(payload)
+        )}`
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
       return {
         status: 201,
         organizationId: "ORG-2026-884",
-        received: payload,
+        received: formatSerializedPayload(payload),
       };
     });
     registry.register("draft.archive", async (payload) => {
       appendLifecycleLog(
         "Custom Service Button ('draft.archive')",
-        `Archived draft values: ${JSON.stringify(payload)}`
+        `Archived draft values: ${JSON.stringify(
+          formatSerializedPayload(payload)
+        )}`
       );
       return { archived: true };
     });
@@ -697,7 +1545,6 @@ export default function FormGeneratorDemo({
   /* --------------------------------------------------------------------------
      Section 6: Reactive Dependencies, Cascading & clearOnHide State
   -------------------------------------------------------------------------- */
-  const [depClearOnHide, setDepClearOnHide] = useState<boolean>(true);
   const [depCountry, setDepCountry] = useState<string>("de");
   const [depShowBilling, setDepShowBilling] = useState<boolean>(false);
   const [depOutput, setDepOutput] = useState<unknown>(null);
@@ -718,7 +1565,7 @@ export default function FormGeneratorDemo({
   const [galleryOutput, setGalleryOutput] = useState<unknown>(null);
 
   /* --------------------------------------------------------------------------
-     All 24 Validators from validationRegistry
+     All Registered Validators from Form.validationRegistry
   -------------------------------------------------------------------------- */
   const registeredValidators = useMemo(
     () => validationRegistry.getAll(),
@@ -726,269 +1573,104 @@ export default function FormGeneratorDemo({
   );
 
   /* --------------------------------------------------------------------------
-     Editor Launchers
+     Editor Launchers (All Tabs Render Live Edits Dynamically via TSX Parser)
   -------------------------------------------------------------------------- */
   const handleOpenPlaygroundEditor = () => {
-    const jsonBundle = JSON.stringify(
-      {
-        formProps: pgFormProps,
-        initialValues: parsedPgInitialValues ?? {},
-        submitParam: parsedPgSubmitParam ?? {},
-        buttons: pgButtonsConfig,
-        customButtons: pgCustomButtons,
-        schema: pgSchema,
-      },
-      null,
-      2
-    );
-
     const jsxCode = generateJsxFromConfig(
       pgFormProps,
-      JSON.stringify(parsedPgInitialValues ?? {}),
-      JSON.stringify(parsedPgSubmitParam ?? {}),
+      parsedPgInitialValues ?? {},
+      parsedPgSubmitParam ?? {},
       pgFields,
       pgButtonsConfig,
       pgCustomButtons
     );
 
+    const schemaModeJsxCode = generateSchemaModeJsxFromConfig(
+      pgFormProps,
+      parsedPgInitialValues ?? {},
+      parsedPgSubmitParam ?? {},
+      pgSchema,
+      pgButtonsConfig,
+      pgCustomButtons
+    );
+
+    const handlers = {
+      buttonHandlers: {
+        saveDraft: (values: unknown) =>
+          setPgInspectorOutput({
+            event: "customButton:saveDraft",
+            values: formatSerializedPayload(values),
+          }),
+      },
+      onCancel: () => setPgInspectorOutput({ action: "cancel" }),
+      onSubmit: (payload: unknown) =>
+        setPgInspectorOutput({
+          action: "submit",
+          payload: formatSerializedPayload(payload),
+        }),
+    };
+
     openEditor(
       "Interactive Playground — Live Code Editor",
-      "Modify formProps, initialValues, buttons, or schema JSON on the left to update the live form on the right.",
+      "Edit FORM_FIELDS, FORM_SCHEMA, or <Form> props on the left to update the live preview on the right.",
       [
         {
-          id: "json",
-          label: "JSON Configuration & Schema",
-          language: "JSON",
-          initialCode: jsonBundle,
-          renderPreview: (code) => {
-            const parsed = JSON.parse(code);
-            return (
-              <Form
-                {...(parsed.formProps ?? {})}
-                initialValues={parsed.initialValues ?? {}}
-                submitParam={parsed.submitParam ?? {}}
-                buttons={parsed.buttons}
-                customButtons={parsed.customButtons}
-                schema={parsed.schema}
-                onCancel={() => setPgInspectorOutput({ action: "cancel" })}
-                onSubmit={(payload) =>
-                  setPgInspectorOutput({ action: "submit", payload })
-                }
-              />
-            );
-          },
-        },
-        {
           id: "jsx",
-          label: "Generated JSX Reference",
+          label: "Code-First JSX (<Form>)",
           language: "TSX",
           initialCode: jsxCode,
-          renderPreview: () => (
-            <Form
-              {...pgFormProps}
-              initialValues={parsedPgInitialValues ?? {}}
-              submitParam={parsedPgSubmitParam ?? {}}
-              buttons={pgButtonsConfig}
-              customButtons={pgCustomButtons}
-              schema={pgSchema}
-              onCancel={() => setPgInspectorOutput({ action: "cancel" })}
-              onSubmit={(payload) =>
-                setPgInspectorOutput({ action: "submit", payload })
-              }
-            />
-          ),
+          renderPreview: (code) => renderLiveFormFromTsx(code, handlers),
+        },
+        {
+          id: "schema-jsx",
+          label: "Schema Mode (<Form schema={FORM_SCHEMA} />)",
+          language: "TSX",
+          initialCode: schemaModeJsxCode,
+          renderPreview: (code) => renderLiveFormFromTsx(code, handlers),
         },
       ],
-      "json"
+      "jsx"
     );
   };
 
   const handleOpenJsonModeEditor = () => {
-    const initialJson = JSON.stringify(
-      {
-        initialValues: {
-          organizationName: "FlowForge GmbH",
-          country: "de",
-        },
-        schema: JSON_MODE_SCHEMA,
-      },
-      null,
-      2
-    );
-
     openEditor(
-      "JSON Schema Mode — Live Code Editor",
-      "Edit initialValues, layout spans, validation rules, or conditional logic in real time.",
+      "Metadata Schema Mode — Live Code Editor",
+      "Edit ONBOARDING_SCHEMA or <Form> props on the left to update the live form.",
       [
         {
-          id: "json-schema",
-          label: "schema.json",
-          language: "JSON",
-          initialCode: initialJson,
-          renderPreview: (code) => {
-            const parsed = JSON.parse(code);
-            if (!parsed.schema || !Array.isArray(parsed.schema.children)) {
-              throw new Error(
-                'Root JSON must contain a "schema" object with a "children" array.'
-              );
-            }
-            return (
-              <Form
-                initialValues={parsed.initialValues ?? {}}
-                schema={parsed.schema}
-                onSubmit={(payload) => setJsonModeOutput(payload)}
-              />
-            );
-          },
+          id: "schema-component",
+          label: "OrganizationOnboardingForm.tsx",
+          language: "TSX",
+          initialCode: JSON_MODE_COMPONENT_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              onCancel: () => setJsonModeOutput({ action: "cancelled" }),
+              onSubmit: (payload) =>
+                setJsonModeOutput(formatSerializedPayload(payload)),
+            }),
         },
-      ]
+      ],
+      "schema-component"
     );
   };
 
   const handleOpenJsxModeEditor = () => {
-    const initialJsxConfig = JSON.stringify(
-      {
-        initialValues: {
-          fullName: "Alex Mercer",
-          email: "alex@company.com",
-          country: "de",
-          notifyTeam: true,
-        },
-        fields: {
-          fullNameLabel: "Full Name",
-          fullNameMinLength: 3,
-          emailLabel: "Work Email",
-          notesRows: 2,
-          submitLabel: "Save Profile",
-          showCancel: true,
-        },
-      },
-      null,
-      2
-    );
-
     openEditor(
       "Code-First JSX Mode — Live Code Editor",
-      "Inspect the JSX composition and customize live props & initialValues.",
+      "Edit PROFILE_FIELDS or <Form> props directly in JSX.",
       [
         {
           id: "jsx-source",
-          label: "FormComponent.tsx",
+          label: "UserProfileForm.tsx",
           language: "TSX",
           initialCode: JSX_MODE_SOURCE,
-          renderPreview: () => (
-            <Form
-              initialValues={{
-                fullName: "Alex Mercer",
-                country: "de",
-                notifyTeam: true,
-              }}
-              submitParam={{ source: "jsx-showcase" }}
-              buttons={{
-                submit: { label: "Save Profile" },
-                cancel: true,
-              }}
-              onCancel={() => setJsxModeOutput({ action: "cancel" })}
-              onSubmit={(payload) => setJsxModeOutput(payload)}
-            >
-              <Layout columns={12} gap="md">
-                <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                  <Input
-                    name="fullName"
-                    label="Full Name"
-                    placeholder="Enter full name"
-                    required
-                    rules={[{ type: "minLength", value: 3 }]}
-                  />
-                </Layout.Item>
-                <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                  <InputType
-                    type="email"
-                    name="email"
-                    label="Work Email"
-                    placeholder="alex@company.com"
-                    required
-                    rules={[{ type: "email" }]}
-                  />
-                </Layout.Item>
-                <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                  <Select
-                    name="country"
-                    label="Country"
-                    required
-                    options={[
-                      { value: "de", label: "Germany" },
-                      { value: "us", label: "United States" },
-                    ]}
-                  />
-                </Layout.Item>
-                <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                  <Switch name="notifyTeam" label="Notify Team on Save" />
-                </Layout.Item>
-                <Layout.Item colSpan={12}>
-                  <Textarea
-                    name="notes"
-                    label="Notes"
-                    rows={2}
-                    placeholder="Optional notes..."
-                  />
-                </Layout.Item>
-              </Layout>
-            </Form>
-          ),
-        },
-        {
-          id: "jsx-props",
-          label: "Live Props & InitialValues",
-          language: "JSON",
-          initialCode: initialJsxConfig,
-          renderPreview: (code) => {
-            const parsed = JSON.parse(code);
-            const f = parsed.fields ?? {};
-            return (
-              <Form
-                initialValues={parsed.initialValues ?? {}}
-                buttons={{
-                  submit: { label: f.submitLabel ?? "Save Profile" },
-                  cancel: Boolean(f.showCancel),
-                }}
-                onCancel={() => setJsxModeOutput({ action: "cancel" })}
-                onSubmit={(payload) => setJsxModeOutput(payload)}
-              >
-                <Layout columns={12} gap="md">
-                  <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Input
-                      name="fullName"
-                      label={f.fullNameLabel ?? "Full Name"}
-                      required
-                      rules={[
-                        {
-                          type: "minLength",
-                          value: Number(f.fullNameMinLength ?? 3),
-                        },
-                      ]}
-                    />
-                  </Layout.Item>
-                  <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <InputType
-                      type="email"
-                      name="email"
-                      label={f.emailLabel ?? "Work Email"}
-                      required
-                      rules={[{ type: "email" }]}
-                    />
-                  </Layout.Item>
-                  <Layout.Item colSpan={12}>
-                    <Textarea
-                      name="notes"
-                      label="Notes"
-                      rows={Number(f.notesRows ?? 2)}
-                    />
-                  </Layout.Item>
-                </Layout>
-              </Form>
-            );
-          },
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              onCancel: () => setJsxModeOutput({ action: "cancel" }),
+              onSubmit: (payload) =>
+                setJsxModeOutput(formatSerializedPayload(payload)),
+            }),
         },
       ],
       "jsx-source"
@@ -996,48 +1678,139 @@ export default function FormGeneratorDemo({
   };
 
   const handleOpenValidationEditor = () => {
-    const initialValidationJson = JSON.stringify(
-      {
-        validationMode: "onChange",
-        schema: VALIDATION_SCHEMA,
-      },
-      null,
-      2
-    );
-
     openEditor(
-      "Validation Rules Sandbox — Live Code Editor",
-      "Configure any of the 24 validators from validationRegistry (e.g., alpha, numeric, between, pattern, startsWith, multipleOf) and test immediately.",
+      "Validation Rules Showcase — Live Code Editor",
+      "Edit VALIDATION_RULES_SCHEMA or validationMode to test validators live.",
       [
         {
-          id: "validation-json",
-          label: "validation-schema.json",
-          language: "JSON",
-          initialCode: initialValidationJson,
-          renderPreview: (code) => {
-            const parsed = JSON.parse(code);
-            return (
-              <Form
-                validationMode={parsed.validationMode ?? "onChange"}
-                schema={parsed.schema}
-                onSubmit={(payload) => setValidationOutput(payload)}
-              />
-            );
-          },
+          id: "validation-component",
+          label: "ValidationShowcaseForm.tsx",
+          language: "TSX",
+          initialCode: VALIDATION_COMPONENT_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              onSubmit: (payload) =>
+                setValidationOutput(formatSerializedPayload(payload)),
+            }),
         },
-      ]
+      ],
+      "validation-component"
+    );
+  };
+
+  const handleOpenLifecycleEditor = () => {
+    openEditor(
+      "Lifecycle Hooks & Service Integration — Live Code Editor",
+      "Edit LIFECYCLE_FIELDS or <Form> service props to test lifecycle behavior.",
+      [
+        {
+          id: "lifecycle-component",
+          label: "LifecycleServiceForm.tsx",
+          language: "TSX",
+          initialCode: LIFECYCLE_COMPONENT_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              serviceRegistry: lifecycleServiceRegistry,
+              beforeSubmit: async (values) => {
+                const trimmed = String(values.workspaceName ?? "").trim();
+                return {
+                  ...values,
+                  workspaceName: trimmed,
+                  normalizedSlug: trimmed.toLowerCase().replace(/\s+/g, "-"),
+                };
+              },
+              onSubmitSuccess: (response) => setLifecycleResponse(response),
+            }),
+        },
+      ],
+      "lifecycle-component"
+    );
+  };
+
+  const handleOpenDependenciesEditor = () => {
+    openEditor(
+      "Reactive Dependencies & clearOnHide — Live Code Editor",
+      "Edit DEPENDENCIES_FIELDS or <Form> props to inspect active form values.",
+      [
+        {
+          id: "dependencies-component",
+          label: "DependenciesShowcaseForm.tsx",
+          language: "TSX",
+          initialCode: DEPENDENCIES_COMPONENT_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              onSubmit: (payload) =>
+                setDepOutput(formatSerializedPayload(payload)),
+            }),
+        },
+      ],
+      "dependencies-component"
+    );
+  };
+
+  const handleOpenButtonsEditor = () => {
+    openEditor(
+      "Action Buttons & Sticky Mobile Behavior — Live Code Editor",
+      "Edit ORDER_FIELDS or <Form> button props in JSX.",
+      [
+        {
+          id: "buttons-component",
+          label: "ActionButtonsForm.tsx",
+          language: "TSX",
+          initialCode: BUTTONS_COMPONENT_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              buttonHandlers: {
+                previewQuote: (values) =>
+                  setButtonsOutput({
+                    action: "custom:previewQuote",
+                    values: formatSerializedPayload(values),
+                  }),
+              },
+              onCancel: () => setButtonsOutput({ action: "public:cancel" }),
+              onSubmit: async (payload) => {
+                await new Promise((r) => setTimeout(r, 900));
+                setButtonsOutput({
+                  action: "public:submit",
+                  payload: formatSerializedPayload(payload),
+                });
+              },
+            }),
+        },
+      ],
+      "buttons-component"
+    );
+  };
+
+  const handleOpenGalleryEditor = () => {
+    openEditor(
+      "Component Gallery — Live Code Editor",
+      "Edit GALLERY_FIELDS or initialValues in JSX to observe live rendering.",
+      [
+        {
+          id: "gallery-component",
+          label: "ComponentGalleryForm.tsx",
+          language: "TSX",
+          initialCode: COMPONENT_GALLERY_SOURCE,
+          renderPreview: (code) =>
+            renderLiveFormFromTsx(code, {
+              onSubmit: (payload) =>
+                setGalleryOutput(formatSerializedPayload(payload)),
+            }),
+        },
+      ],
+      "gallery-component"
     );
   };
 
   return (
-    <div className="ff-playground-demo">
-      <div className="ff-playground-demo__header">
+    <div className="playground-stack">
+      <div className="playground-section__header">
         <Typography variant="h2">Form Engine & Generator</Typography>
-        <Typography variant="body" className="ff-playground-demo__lead">
+        <Typography variant="body">
           Unified <code>&lt;Form /&gt;</code> architecture supporting both metadata
-          schemas and code-first JSX, centralized{" "}
-          <code>@/engine/validation</code> rules, reactive dependency graphs,
-          and engine-managed action buttons.
+          schemas and code-first JSX, encapsulated validation rules, reactive
+          dependency graphs, and engine-managed action buttons.
         </Typography>
       </div>
 
@@ -1055,12 +1828,11 @@ export default function FormGeneratorDemo({
         >
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
-              Configure all <code>FormProps</code>, define{" "}
+              Configure all <code>Form</code> properties, define{" "}
               <code>initialValues</code>, add or customize fields, and manage
               action buttons in real time.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-playground</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -1109,47 +1881,44 @@ export default function FormGeneratorDemo({
 
               {/* Tab 1: Dynamic Field Builder */}
               {builderTab === "fields" && (
-                <div id="playground-fields-config" className="ff-fg-field-list">
-                  <div className="ff-fg-field-item">
+                <div
+                  id="playground-fields-config"
+                  className="ff-fg-fields-grid"
+                >
+                  <div className="ff-fg-field-item ff-fg-field-item--full">
                     <span className="ff-fg-control-label">
                       Add New Form Field
                     </span>
                     <div className="ff-fg-control-grid">
+                      <Select
+                        label="Component"
+                        value={newFieldType}
+                        onChange={setNewFieldType}
+                        options={[
+                          { value: "input", label: "input" },
+                          { value: "input-type", label: "input-type (email)" },
+                          { value: "select", label: "select" },
+                          { value: "textarea", label: "textarea" },
+                          { value: "checkbox", label: "checkbox" },
+                          { value: "switch", label: "switch" },
+                        ]}
+                      />
+
+                      <Input
+                        label="Field Name"
+                        placeholder="e.g. department"
+                        value={newFieldName}
+                        onChange={(e) => setNewFieldName(e.target.value)}
+                      />
+
+                      <Input
+                        label="Label"
+                        placeholder="e.g. Department"
+                        value={newFieldLabel}
+                        onChange={(e) => setNewFieldLabel(e.target.value)}
+                      />
+
                       <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">Component</label>
-                        <select
-                          className="ff-fg-select"
-                          value={newFieldType}
-                          onChange={(e) => setNewFieldType(e.target.value)}
-                        >
-                          <option value="input">input</option>
-                          <option value="input-type">input-type (email)</option>
-                          <option value="select">select</option>
-                          <option value="textarea">textarea</option>
-                          <option value="checkbox">checkbox</option>
-                          <option value="switch">switch</option>
-                        </select>
-                      </div>
-                      <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">Field Name</label>
-                        <input
-                          className="ff-fg-input"
-                          placeholder="e.g. department"
-                          value={newFieldName}
-                          onChange={(e) => setNewFieldName(e.target.value)}
-                        />
-                      </div>
-                      <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">Label</label>
-                        <input
-                          className="ff-fg-input"
-                          placeholder="e.g. Department"
-                          value={newFieldLabel}
-                          onChange={(e) => setNewFieldLabel(e.target.value)}
-                        />
-                      </div>
-                      <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">Action</label>
                         <Button
                           size="sm"
                           variant="primary"
@@ -1167,7 +1936,7 @@ export default function FormGeneratorDemo({
                         <div className="ff-fg-field-item__meta">
                           <span className="ff-fg-pill">{field.component}</span>
                           <span className="ff-fg-pill ff-fg-pill--neutral">
-                            name: {field.name}
+                            {field.name}
                           </span>
                         </div>
                         <Button
@@ -1184,109 +1953,89 @@ export default function FormGeneratorDemo({
                       </div>
 
                       <div className="ff-fg-control-grid">
-                        <div className="ff-fg-control-item">
-                          <label className="ff-fg-control-label">Label</label>
-                          <input
-                            className="ff-fg-input"
-                            value={field.label ?? ""}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setPgFields((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, label: val } : item
-                                )
-                              );
-                            }}
-                          />
-                        </div>
+                        <Input
+                          label="Label"
+                          value={field.label ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setPgFields((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, label: val } : item
+                              )
+                            );
+                          }}
+                        />
 
-                        <div className="ff-fg-control-item">
-                          <label className="ff-fg-control-label">
-                            Grid ColSpan (1–12)
-                          </label>
-                          <select
-                            className="ff-fg-select"
-                            value={
-                              typeof field.colSpan === "number"
-                                ? field.colSpan
-                                : 12
-                            }
-                            onChange={(e) => {
-                              const span = Number(e.target.value) as 4 | 6 | 8 | 12;
-                              setPgFields((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, colSpan: span } : item
-                                )
-                              );
-                            }}
-                          >
-                            <option value={4}>4 Columns (1/3)</option>
-                            <option value={6}>6 Columns (1/2)</option>
-                            <option value={8}>8 Columns (2/3)</option>
-                            <option value={12}>12 Columns (Full)</option>
-                          </select>
-                        </div>
+                        <Select
+                          label="ColSpan (1–12)"
+                          value={String(
+                            typeof field.colSpan === "number"
+                              ? field.colSpan
+                              : 12
+                          )}
+                          onChange={(val) => {
+                            const span = Number(val) as 4 | 6 | 8 | 12;
+                            setPgFields((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, colSpan: span } : item
+                              )
+                            );
+                          }}
+                          options={[
+                            { value: "4", label: "4 Cols (1/3)" },
+                            { value: "6", label: "6 Cols (1/2)" },
+                            { value: "8", label: "8 Cols (2/3)" },
+                            { value: "12", label: "12 Cols (Full)" },
+                          ]}
+                        />
 
-                        <div className="ff-fg-control-item">
-                          <label className="ff-fg-control-label">
-                            Quick Validation Rule
-                          </label>
-                          <select
-                            className="ff-fg-select"
-                            value={field.rules?.[0]?.type ?? ""}
-                            onChange={(e) => {
-                              const ruleType = e.target.value as
-                                | ValidationRuleType
-                                | "";
-                              const nextRules: ValidationRule[] = ruleType
-                                ? [
-                                    {
-                                      type: ruleType,
-                                      ...(ruleType === "minLength"
-                                        ? { value: 3 }
-                                        : {}),
-                                    },
-                                  ]
-                                : [];
+                        <Select
+                          label="Validation Rule"
+                          value={field.rules?.[0]?.type ?? ""}
+                          onChange={(val) => {
+                            const ruleType = val as ValidationRuleType | "";
+                            const nextRules: ValidationRule[] = ruleType
+                              ? [
+                                  {
+                                    type: ruleType,
+                                    ...(ruleType === "minLength"
+                                      ? { value: 3 }
+                                      : {}),
+                                  },
+                                ]
+                              : [];
+                            setPgFields((prev) =>
+                              prev.map((item, i) =>
+                                i === idx
+                                  ? { ...item, rules: nextRules }
+                                  : item
+                              )
+                            );
+                          }}
+                          options={[
+                            { value: "", label: "None" },
+                            { value: "email", label: "email" },
+                            { value: "minLength", label: "minLength (3)" },
+                            { value: "numeric", label: "numeric" },
+                            { value: "alpha", label: "alpha" },
+                            { value: "alphaNumeric", label: "alphaNumeric" },
+                          ]}
+                        />
+
+                        <div className="ff-fg-control-item ff-fg-control-item--center">
+                          <Checkbox
+                            label="Required"
+                            checked={Boolean(field.required)}
+                            onChange={(checked) => {
                               setPgFields((prev) =>
                                 prev.map((item, i) =>
                                   i === idx
-                                    ? { ...item, rules: nextRules }
+                                    ? { ...item, required: checked }
                                     : item
                                 )
                               );
                             }}
-                          >
-                            <option value="">None</option>
-                            <option value="email">email</option>
-                            <option value="minLength">minLength (3)</option>
-                            <option value="numeric">numeric</option>
-                            <option value="alpha">alpha</option>
-                            <option value="alphaNumeric">alphaNumeric</option>
-                          </select>
-                        </div>
-
-                        <div className="ff-fg-control-item">
-                          <label className="ff-fg-control-label">
-                            Constraints
-                          </label>
-                          <label className="ff-fg-checkbox-row">
-                            <input
-                              type="checkbox"
-                              checked={Boolean(field.required)}
-                              onChange={(e) => {
-                                const req = e.target.checked;
-                                setPgFields((prev) =>
-                                  prev.map((item, i) =>
-                                    i === idx
-                                      ? { ...item, required: req }
-                                      : item
-                                  )
-                                );
-                              }}
-                            />
-                            Required field
-                          </label>
+                          />
                         </div>
                       </div>
                     </div>
@@ -1294,155 +2043,119 @@ export default function FormGeneratorDemo({
                 </div>
               )}
 
-              {/* Tab 2: Form-Level TypeScript API Properties */}
+              {/* Tab 2: Form-Level API Properties */}
               {builderTab === "form-props" && (
                 <div id="playground-form-props" className="ff-fg-field-list">
                   <div className="ff-fg-control-grid">
-                    <div className="ff-fg-control-item">
-                      <label className="ff-fg-control-label">
-                        validationMode
-                      </label>
-                      <select
-                        className="ff-fg-select"
-                        value={pgFormProps.validationMode}
-                        onChange={(e) =>
-                          setPgFormProps((p) => ({
-                            ...p,
-                            validationMode: e.target.value as
-                              | "onBlur"
-                              | "onChange"
-                              | "onSubmit",
-                          }))
-                        }
-                      >
-                        <option value="onBlur">onBlur (default)</option>
-                        <option value="onChange">onChange</option>
-                        <option value="onSubmit">onSubmit</option>
-                      </select>
-                    </div>
+                    <Select
+                      label="validationMode"
+                      value={pgFormProps.validationMode}
+                      onChange={(val) =>
+                        setPgFormProps((p) => ({
+                          ...p,
+                          validationMode: val as "onBlur" | "onChange",
+                        }))
+                      }
+                      options={[
+                        { value: "onBlur", label: "onBlur (default)" },
+                        { value: "onChange", label: "onChange" },
+                      ]}
+                    />
 
-                    <div className="ff-fg-control-item">
-                      <label className="ff-fg-control-label">
-                        serializationMode
-                      </label>
-                      <select
-                        className="ff-fg-select"
-                        value={pgFormProps.serializationMode}
-                        onChange={(e) =>
-                          setPgFormProps((p) => ({
-                            ...p,
-                            serializationMode: e.target
-                              .value as SerializationMode,
-                          }))
-                        }
-                      >
-                        <option value="auto">auto (JSON / FormData)</option>
-                        <option value="json">json</option>
-                        <option value="formData">formData</option>
-                      </select>
-                    </div>
+                    <Select
+                      label="serializationMode"
+                      value={pgFormProps.serializationMode}
+                      onChange={(val) =>
+                        setPgFormProps((p) => ({
+                          ...p,
+                          serializationMode: val as SerializationMode,
+                        }))
+                      }
+                      options={[
+                        { value: "auto", label: "auto (JSON / FormData)" },
+                        { value: "json", label: "json" },
+                        { value: "formData", label: "formData" },
+                      ]}
+                    />
 
-                    <div className="ff-fg-control-item">
-                      <label className="ff-fg-control-label">
-                        stickyButtons
-                      </label>
-                      <select
-                        className="ff-fg-select"
-                        value={String(pgFormProps.stickyButtons)}
-                        onChange={(e) => {
-                          const v = e.target.value;
-                          setPgFormProps((p) => ({
-                            ...p,
-                            stickyButtons:
-                              v === "true"
-                                ? true
-                                : v === "false"
-                                ? false
-                                : "mobile",
-                          }));
-                        }}
-                      >
-                        <option value="mobile">&quot;mobile&quot; (default)</option>
-                        <option value="true">true (always fixed)</option>
-                        <option value="false">false (inline flow)</option>
-                      </select>
-                    </div>
+                    <Select
+                      label="stickyButtons"
+                      value={String(pgFormProps.stickyButtons)}
+                      onChange={(v) =>
+                        setPgFormProps((p) => ({
+                          ...p,
+                          stickyButtons:
+                            v === "true"
+                              ? true
+                              : v === "false"
+                              ? false
+                              : "mobile",
+                        }))
+                      }
+                      options={[
+                        { value: "mobile", label: '"mobile" (default)' },
+                        { value: "true", label: "true (always fixed)" },
+                        { value: "false", label: "false (inline flow)" },
+                      ]}
+                    />
 
-                    <div className="ff-fg-control-item">
-                      <label className="ff-fg-control-label">
-                        submitService
-                      </label>
-                      <input
-                        className="ff-fg-input"
-                        placeholder="Optional service key"
-                        value={pgFormProps.submitService}
-                        onChange={(e) =>
-                          setPgFormProps((p) => ({
-                            ...p,
-                            submitService: e.target.value,
-                          }))
-                        }
-                      />
-                    </div>
+                    <Input
+                      label="submitService"
+                      placeholder="Optional service key"
+                      value={pgFormProps.submitService}
+                      onChange={(e) =>
+                        setPgFormProps((p) => ({
+                          ...p,
+                          submitService: e.target.value,
+                        }))
+                      }
+                    />
                   </div>
 
-                  <label className="ff-fg-checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={pgFormProps.clearOnHide}
-                      onChange={(e) =>
-                        setPgFormProps((p) => ({
-                          ...p,
-                          clearOnHide: e.target.checked,
-                        }))
-                      }
-                    />
-                    clearOnHide (Purge hidden field values on falling edge)
-                  </label>
+                  <Checkbox
+                    label="clearOnHide (Purge hidden field values on falling edge)"
+                    checked={pgFormProps.clearOnHide}
+                    onChange={(checked) =>
+                      setPgFormProps((p) => ({
+                        ...p,
+                        clearOnHide: checked,
+                      }))
+                    }
+                  />
 
-                  <label className="ff-fg-checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={pgFormProps.enableReinitialize}
-                      onChange={(e) =>
-                        setPgFormProps((p) => ({
-                          ...p,
-                          enableReinitialize: e.target.checked,
-                        }))
-                      }
-                    />
-                    enableReinitialize (Reset form when initialValues changes)
-                  </label>
+                  <Checkbox
+                    label="enableReinitialize (Reset form when initialValues changes)"
+                    checked={pgFormProps.enableReinitialize}
+                    onChange={(checked) =>
+                      setPgFormProps((p) => ({
+                        ...p,
+                        enableReinitialize: checked,
+                      }))
+                    }
+                  />
 
-                  <label className="ff-fg-checkbox-row">
-                    <input
-                      type="checkbox"
-                      checked={pgFormProps.disabled}
-                      onChange={(e) =>
-                        setPgFormProps((p) => ({
-                          ...p,
-                          disabled: e.target.checked,
-                        }))
-                      }
-                    />
-                    disabled (Disable entire fieldset and action bar)
-                  </label>
+                  <Checkbox
+                    label="disabled (Disable entire fieldset and action bar)"
+                    checked={pgFormProps.disabled}
+                    onChange={(checked) =>
+                      setPgFormProps((p) => ({
+                        ...p,
+                        disabled: checked,
+                      }))
+                    }
+                  />
 
-                  <div className="ff-fg-control-item">
-                    <label className="ff-fg-control-label">
-                      submitParam (External Context Overrides JSON)
-                    </label>
-                    <textarea
-                      className="ff-fg-textarea ff-fg-textarea--mono"
-                      value={pgSubmitParamText}
-                      onChange={(e) => setPgSubmitParamText(e.target.value)}
-                    />
-                    {parsedPgSubmitParam === null && (
-                      <p className="ff-fg-error-text">
-                        Invalid JSON in submitParam
-                      </p>
-                    )}
-                  </div>
+                  <Textarea
+                    label="submitParam (External Context Overrides JSON)"
+                    rows={4}
+                    value={pgSubmitParamText}
+                    onChange={(e) => setPgSubmitParamText(e.target.value)}
+                    error={
+                      parsedPgSubmitParam === null
+                        ? "Invalid JSON in submitParam"
+                        : undefined
+                    }
+                  />
                 </div>
               )}
 
@@ -1458,16 +2171,17 @@ export default function FormGeneratorDemo({
                     When <code>enableReinitialize</code> is enabled, changes
                     here immediately re-seed the store.
                   </p>
-                  <textarea
-                    className="ff-fg-textarea ff-fg-textarea--mono"
+                  <Textarea
+                    label="initialValues JSON"
+                    rows={7}
                     value={pgInitialValuesText}
                     onChange={(e) => setPgInitialValuesText(e.target.value)}
+                    error={
+                      parsedPgInitialValues === null
+                        ? "Invalid JSON object in initialValues"
+                        : undefined
+                    }
                   />
-                  {parsedPgInitialValues === null && (
-                    <p className="ff-fg-error-text">
-                      Invalid JSON object in initialValues
-                    </p>
-                  )}
                 </div>
               )}
 
@@ -1475,48 +2189,32 @@ export default function FormGeneratorDemo({
               {builderTab === "buttons" && (
                 <div id="playground-buttons-config" className="ff-fg-field-list">
                   <div className="ff-fg-field-item">
-                    <label className="ff-fg-checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={pgShowSubmit}
-                        onChange={(e) => setPgShowSubmit(e.target.checked)}
-                      />
-                      Include Public Submit Button
-                    </label>
+                    <Checkbox
+                      label="Include Public Submit Button"
+                      checked={pgShowSubmit}
+                      onChange={setPgShowSubmit}
+                    />
                     {pgShowSubmit && (
-                      <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">
-                          Submit Button Label
-                        </label>
-                        <input
-                          className="ff-fg-input"
-                          value={pgSubmitLabel}
-                          onChange={(e) => setPgSubmitLabel(e.target.value)}
-                        />
-                      </div>
+                      <Input
+                        label="Submit Button Label"
+                        value={pgSubmitLabel}
+                        onChange={(e) => setPgSubmitLabel(e.target.value)}
+                      />
                     )}
                   </div>
 
                   <div className="ff-fg-field-item">
-                    <label className="ff-fg-checkbox-row">
-                      <input
-                        type="checkbox"
-                        checked={pgShowCancel}
-                        onChange={(e) => setPgShowCancel(e.target.checked)}
-                      />
-                      Include Public Cancel Button
-                    </label>
+                    <Checkbox
+                      label="Include Public Cancel Button"
+                      checked={pgShowCancel}
+                      onChange={setPgShowCancel}
+                    />
                     {pgShowCancel && (
-                      <div className="ff-fg-control-item">
-                        <label className="ff-fg-control-label">
-                          Cancel Button Label
-                        </label>
-                        <input
-                          className="ff-fg-input"
-                          value={pgCancelLabel}
-                          onChange={(e) => setPgCancelLabel(e.target.value)}
-                        />
-                      </div>
+                      <Input
+                        label="Cancel Button Label"
+                        value={pgCancelLabel}
+                        onChange={(e) => setPgCancelLabel(e.target.value)}
+                      />
                     )}
                   </div>
 
@@ -1547,8 +2245,7 @@ export default function FormGeneratorDemo({
 
                     {pgCustomButtons.map((btn, idx) => (
                       <div key={btn.id ?? idx} className="ff-fg-control-grid">
-                        <input
-                          className="ff-fg-input"
+                        <Input
                           value={btn.label}
                           placeholder="Button Label"
                           onChange={(e) => {
@@ -1579,7 +2276,7 @@ export default function FormGeneratorDemo({
             </div>
 
             {/* Right Live Rendered Preview & Payload Inspector */}
-            <div className="ff-fg-field-list">
+            <div className="ff-fg-builder-right">
               <div className="ff-fg-card">
                 <Form
                   schema={pgSchema}
@@ -1598,7 +2295,7 @@ export default function FormGeneratorDemo({
                     saveDraft: (values) =>
                       setPgInspectorOutput({
                         event: "customButton:saveDraft",
-                        values,
+                        values: formatSerializedPayload(values),
                       }),
                   }}
                   onCancel={() =>
@@ -1612,7 +2309,7 @@ export default function FormGeneratorDemo({
                     setPgInspectorOutput({
                       event: "onSubmit",
                       timestamp: new Date().toISOString(),
-                      payload,
+                      payload: formatSerializedPayload(payload),
                     });
                   }}
                 />
@@ -1622,7 +2319,7 @@ export default function FormGeneratorDemo({
                 <h4 className="ff-fg-panel__title">
                   Playground Action & Payload Output
                 </h4>
-                {pgInspectorOutput ? (
+                {pgInspectorOutput !== null ? (
                   <pre className="ff-fg-code-output">
                     {JSON.stringify(pgInspectorOutput, null, 2)}
                   </pre>
@@ -1643,13 +2340,12 @@ export default function FormGeneratorDemo({
         <Collapse id="demo-json-mode" title="2. Metadata Schema (JSON) Mode">
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
-              Pass a declarative <code>FormSchema</code> object to{" "}
+              Pass a declarative schema object to{" "}
               <code>&lt;Form schema=&#123;...&#125; /&gt;</code>. The engine
               compiles container layouts, sections, cascading option rules, and
               connected controls automatically.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-json-mode</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -1675,7 +2371,7 @@ export default function FormGeneratorDemo({
                 onCancel={() => setJsonModeOutput({ action: "cancelled" })}
                 onSubmit={async (payload) => {
                   await new Promise((r) => setTimeout(r, 400));
-                  setJsonModeOutput(payload);
+                  setJsonModeOutput(formatSerializedPayload(payload));
                 }}
               />
             </div>
@@ -1683,10 +2379,12 @@ export default function FormGeneratorDemo({
             <div className="ff-fg-panel">
               <h4 className="ff-fg-panel__title">JSON Schema Output</h4>
               <p className="ff-fg-panel__subtext">
-                Click <strong>View Code in Editor</strong> to modify the JSON
-                schema structure, grid spans, or rules live.
+                Click <strong>View Code in Editor</strong> to inspect and edit{" "}
+                <code>ONBOARDING_SCHEMA</code> and{" "}
+                <code>&lt;Form schema=&#123;ONBOARDING_SCHEMA&#125; /&gt;</code>{" "}
+                live.
               </p>
-              {jsonModeOutput ? (
+              {jsonModeOutput !== null ? (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(jsonModeOutput, null, 2)}
                 </pre>
@@ -1706,14 +2404,13 @@ export default function FormGeneratorDemo({
         <Collapse id="demo-jsx-mode" title="3. Code-First JSX Mode">
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
-              Compose connected FlowForge controls (<code>&lt;Input /&gt;</code>,{" "}
-              <code>&lt;Select /&gt;</code>, <code>&lt;Switch /&gt;</code>,{" "}
-              <code>&lt;Textarea /&gt;</code>) directly inside{" "}
+              Compose connected FlowForge controls (<code>&lt;Form.Input /&gt;</code>,{" "}
+              <code>&lt;Form.Select /&gt;</code>, <code>&lt;Form.Switch /&gt;</code>,{" "}
+              <code>&lt;Form.Textarea /&gt;</code>) directly inside{" "}
               <code>&lt;Form&gt;</code> and <code>&lt;Layout&gt;</code> without
               intermediate field wrappers.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-jsx-mode</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -1740,12 +2437,12 @@ export default function FormGeneratorDemo({
                 onCancel={() => setJsxModeOutput({ action: "cancelled" })}
                 onSubmit={async (payload) => {
                   await new Promise((r) => setTimeout(r, 400));
-                  setJsxModeOutput(payload);
+                  setJsxModeOutput(formatSerializedPayload(payload));
                 }}
               >
                 <Layout columns={12} gap="md">
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Input
+                    <FormInput
                       name="fullName"
                       label="Full Name"
                       placeholder="Enter full name"
@@ -1755,7 +2452,7 @@ export default function FormGeneratorDemo({
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <InputType
+                    <FormInputType
                       type="email"
                       name="email"
                       label="Work Email"
@@ -1766,7 +2463,7 @@ export default function FormGeneratorDemo({
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Select
+                    <FormSelect
                       name="country"
                       label="Country"
                       required
@@ -1778,11 +2475,11 @@ export default function FormGeneratorDemo({
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Switch name="notifyTeam" label="Notify Team on Save" />
+                    <FormSwitch name="notifyTeam" label="Notify Team on Save" />
                   </Layout.Item>
 
                   <Layout.Item colSpan={12}>
-                    <Textarea
+                    <FormTextarea
                       name="notes"
                       label="Notes"
                       rows={2}
@@ -1796,10 +2493,11 @@ export default function FormGeneratorDemo({
             <div className="ff-fg-panel">
               <h4 className="ff-fg-panel__title">Code-First JSX Output</h4>
               <p className="ff-fg-panel__subtext">
-                Click <strong>View Code in Editor</strong> to inspect the JSX
-                composition and edit props live.
+                Click <strong>View Code in Editor</strong> to edit{" "}
+                <code>PROFILE_FIELDS</code>, labels, spans, or initialValues
+                live.
               </p>
-              {jsxModeOutput ? (
+              {jsxModeOutput !== null ? (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(jsxModeOutput, null, 2)}
                 </pre>
@@ -1823,13 +2521,12 @@ export default function FormGeneratorDemo({
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
               Zero validation duplication: all rules execute through{" "}
-              <code>@/engine/validation</code> and{" "}
-              <code>validationRegistry</code>. Below is the complete list of{" "}
+              <code>Form.validationRegistry</code>. Test the live validation form
+              first, or browse all{" "}
               <strong>{registeredValidators.length} registered validators</strong>{" "}
-              followed by an interactive form demonstrating essential rules.
+              below.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-validation</span>
               <Button
                 variant="outline"
                 size="sm"
@@ -1839,6 +2536,44 @@ export default function FormGeneratorDemo({
               </Button>
             </div>
           </div>
+
+          <div id="validation-essential-form" className="ff-fg-split">
+            <div className="ff-fg-card">
+              <Form
+                schema={VALIDATION_SCHEMA}
+                validationMode="onChange"
+                buttons={{ submit: { label: "Verify & Submit" } }}
+                onSubmit={(payload) =>
+                  setValidationOutput(formatSerializedPayload(payload))
+                }
+              />
+            </div>
+
+            <div className="ff-fg-panel">
+              <h4 className="ff-fg-panel__title">Validation Behavior</h4>
+              <p className="ff-fg-panel__subtext">
+                The Submit button remains disabled until every required, email,
+                numeric range, and password rule passes. Open{" "}
+                <strong>View Code in Editor</strong> to edit{" "}
+                <code>VALIDATION_RULES_SCHEMA</code> or{" "}
+                <code>validationMode</code> live.
+              </p>
+              {validationOutput !== null ? (
+                <pre className="ff-fg-code-output">
+                  {JSON.stringify(validationOutput, null, 2)}
+                </pre>
+              ) : (
+                <div className="ff-fg-empty-box">
+                  All rules must pass before submission unlocks.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <h4 className="ff-fg-validator-heading">
+            Supported Validators ({registeredValidators.length} Registered in{" "}
+            <code>Form.validationRegistry</code>)
+          </h4>
 
           <div
             id="validation-supported-list"
@@ -1862,36 +2597,6 @@ export default function FormGeneratorDemo({
               </div>
             ))}
           </div>
-
-          <div id="validation-essential-form" className="ff-fg-split">
-            <div className="ff-fg-card">
-              <Form
-                schema={VALIDATION_SCHEMA}
-                validationMode="onChange"
-                buttons={{ submit: { label: "Verify & Submit" } }}
-                onSubmit={(payload) => setValidationOutput(payload)}
-              />
-            </div>
-
-            <div className="ff-fg-panel">
-              <h4 className="ff-fg-panel__title">Validation Behavior</h4>
-              <p className="ff-fg-panel__subtext">
-                The Submit button remains disabled until every required, email,
-                numeric range, and password rule passes. Open{" "}
-                <strong>View Code in Editor</strong> to test any of the{" "}
-                {registeredValidators.length} validators above.
-              </p>
-              {validationOutput ? (
-                <pre className="ff-fg-code-output">
-                  {JSON.stringify(validationOutput, null, 2)}
-                </pre>
-              ) : (
-                <div className="ff-fg-empty-box">
-                  All rules must pass before submission unlocks.
-                </div>
-              )}
-            </div>
-          </div>
         </Collapse>
 
         {/* ====================================================================
@@ -1903,14 +2608,21 @@ export default function FormGeneratorDemo({
         >
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
-              Demonstrates the deterministic execution order:{" "}
-              <code>1. validateForm</code> &rarr; <code>2. beforeSubmit</code>{" "}
-              &rarr; <code>3. serializePayload + submitParam</code> &rarr;{" "}
-              <code>4. FormServiceRegistry / onSubmit</code> &rarr;{" "}
-              <code>5. onSubmitSuccess / onSubmitError</code>.
+              Demonstrates the deterministic execution order with interactive
+              stage confirmation alerts: <code>1. validateForm</code> &rarr;{" "}
+              <code>2. beforeSubmit</code> &rarr;{" "}
+              <code>3. onSubmit / Form.ServiceRegistry</code> &rarr;{" "}
+              <code>4. onSubmitSuccess</code>. Cancelling at{" "}
+              <code>beforeSubmit</code> halts the submission pipeline.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-lifecycle</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenLifecycleEditor}
+              >
+                View Code in Editor
+              </Button>
               <Button
                 size="xs"
                 variant="ghost"
@@ -1954,23 +2666,51 @@ export default function FormGeneratorDemo({
                     workspaceName: trimmed,
                     normalizedSlug: trimmed.toLowerCase().replace(/\s+/g, "-"),
                   };
+
+                  const proceedBeforeSubmit = window.confirm(
+                    `Stage 1 — beforeSubmit Hook:\n\nTransformed form data:\n${JSON.stringify(
+                      transformed,
+                      null,
+                      2
+                    )}\n\nClick OK to proceed to onSubmit, or Cancel to stop submission.`
+                  );
+
+                  if (!proceedBeforeSubmit) {
+                    appendLifecycleLog(
+                      "2. beforeSubmit Cancelled by User",
+                      "User cancelled at beforeSubmit — submission stopped before onSubmit.",
+                      "aborted"
+                    );
+                    throw new Error(
+                      "Submission stopped by user at beforeSubmit."
+                    );
+                  }
+
                   appendLifecycleLog(
-                    "2. beforeSubmit Hook",
+                    "2. beforeSubmit Hook (Confirmed)",
                     `Transformed raw values -> ${JSON.stringify(transformed)}`
                   );
                   return transformed;
                 }}
                 onSubmitSuccess={(response) => {
+                  window.alert(
+                    `Stage 3 — onSubmitSuccess Callback:\n\nSubmission completed successfully! Service response:\n${JSON.stringify(
+                      response,
+                      null,
+                      2
+                    )}`
+                  );
                   appendLifecycleLog(
-                    "5. onSubmitSuccess Callback",
+                    "4. onSubmitSuccess Callback (Confirmed)",
                     "Service resolved with HTTP 201."
                   );
                   setLifecycleResponse(response);
                 }}
                 onSubmitError={(err) => {
                   appendLifecycleLog(
-                    "5. onSubmitError Callback",
-                    String(err)
+                    "Submission Halted",
+                    err instanceof Error ? err.message : String(err),
+                    "aborted"
                   );
                 }}
                 onCancel={() => {
@@ -1982,14 +2722,14 @@ export default function FormGeneratorDemo({
               >
                 <Layout columns={12} gap="md">
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Input
+                    <FormInput
                       name="workspaceName"
                       label="Workspace Name (Auto-trimmed in beforeSubmit)"
                       required
                     />
                   </Layout.Item>
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Select
+                    <FormSelect
                       name="planTier"
                       label="Subscription Tier"
                       options={[
@@ -2007,7 +2747,14 @@ export default function FormGeneratorDemo({
               {lifecycleLogs.length > 0 ? (
                 <div className="ff-fg-timeline">
                   {lifecycleLogs.map((entry, idx) => (
-                    <div key={idx} className="ff-fg-timeline__step">
+                    <div
+                      key={idx}
+                      className={clsx(
+                        "ff-fg-timeline__step",
+                        entry.status === "aborted" &&
+                          "ff-fg-timeline__step--aborted"
+                      )}
+                    >
                       <div className="ff-fg-timeline__step-head">
                         <span>{entry.step}</span>
                         <span className="ff-fg-timeline__step-time">
@@ -2020,13 +2767,12 @@ export default function FormGeneratorDemo({
                 </div>
               ) : (
                 <div className="ff-fg-empty-box">
-                  Click <strong>Dispatch to Service</strong> or{" "}
-                  <strong>Archive Draft</strong> to trace each lifecycle hook in
-                  real time.
+                  Click <strong>Dispatch to Service</strong> to step through
+                  each lifecycle stage with confirmation alerts.
                 </div>
               )}
 
-              {lifecycleResponse && (
+              {lifecycleResponse !== null && (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(lifecycleResponse, null, 2)}
                 </pre>
@@ -2049,33 +2795,33 @@ export default function FormGeneratorDemo({
               field values when folded.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-dependencies</span>
-              <label className="ff-fg-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={depClearOnHide}
-                  onChange={(e) => setDepClearOnHide(e.target.checked)}
-                />
-                Form clearOnHide ({String(depClearOnHide)})
-              </label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenDependenciesEditor}
+              >
+                View Code in Editor
+              </Button>
             </div>
           </div>
 
           <div className="ff-fg-split">
             <div className="ff-fg-card">
               <Form
-                clearOnHide={depClearOnHide}
+                clearOnHide={true}
                 initialValues={{
                   country: "de",
                   vatNumber: "DE99887766",
                   internalMemo: "Preserved even when Collapse drawer closes",
                 }}
                 buttons={{ submit: { label: "Inspect Active Values" } }}
-                onSubmit={(payload) => setDepOutput(payload)}
+                onSubmit={(payload) =>
+                  setDepOutput(formatSerializedPayload(payload))
+                }
               >
                 <Layout columns={12} gap="md">
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Select
+                    <FormSelect
                       name="country"
                       label="Country (Cascading Parent)"
                       options={[
@@ -2088,7 +2834,7 @@ export default function FormGeneratorDemo({
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Select
+                    <FormSelect
                       name="office"
                       label="Filtered Office (Dependent)"
                       options={DEPARTMENT_OPTIONS[depCountry] ?? []}
@@ -2096,7 +2842,7 @@ export default function FormGeneratorDemo({
                   </Layout.Item>
 
                   <Layout.Item colSpan={12}>
-                    <Switch
+                    <FormSwitch
                       name="includeBilling"
                       label="Show Conditional Billing Section"
                       onChange={setDepShowBilling}
@@ -2105,7 +2851,7 @@ export default function FormGeneratorDemo({
 
                   {depShowBilling && (
                     <Layout.Item colSpan={12}>
-                      <Input
+                      <FormInput
                         name="vatNumber"
                         label="VAT Registration ID (Logically Hidden When Off)"
                         placeholder="DE123456789"
@@ -2119,7 +2865,7 @@ export default function FormGeneratorDemo({
                       title="Spatial Accordion Drawer (Never Triggers clearOnHide)"
                       defaultOpen
                     >
-                      <Input
+                      <FormInput
                         name="internalMemo"
                         label="Internal Memo"
                         helperText="Fold this drawer and submit—this value remains intact."
@@ -2135,9 +2881,9 @@ export default function FormGeneratorDemo({
               <p className="ff-fg-panel__subtext">
                 Toggle <strong>Show Conditional Billing Section</strong> on,
                 type a VAT ID, toggle it off, and submit to observe{" "}
-                <code>clearOnHide={String(depClearOnHide)}</code>.
+                <code>clearOnHide</code> purging hidden field values.
               </p>
-              {depOutput ? (
+              {depOutput !== null ? (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(depOutput, null, 2)}
                 </pre>
@@ -2160,12 +2906,18 @@ export default function FormGeneratorDemo({
         >
           <div className="ff-fg-section-toolbar">
             <p className="ff-fg-section-desc">
-              Managed <code>FormActionBar</code> enforces validation-blocked
-              submit states, loading spinners, public button overrides, custom
-              buttons, and sticky bottom positioning on mobile viewports.
+              Managed action bar enforces validation-blocked submit states,
+              loading spinners, public button overrides, custom buttons, and
+              frozen bottom positioning while scrolling on mobile viewports.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-buttons</span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenButtonsEditor}
+              >
+                View Code in Editor
+              </Button>
               <Button
                 size="xs"
                 variant={viewportMode === "desktop" ? "primary" : "outline"}
@@ -2217,7 +2969,7 @@ export default function FormGeneratorDemo({
                     previewQuote: (values) =>
                       setButtonsOutput({
                         action: "custom:previewQuote",
-                        values,
+                        values: formatSerializedPayload(values),
                       }),
                   }}
                   onCancel={() =>
@@ -2225,12 +2977,15 @@ export default function FormGeneratorDemo({
                   }
                   onSubmit={async (payload) => {
                     await new Promise((r) => setTimeout(r, 900));
-                    setButtonsOutput({ action: "public:submit", payload });
+                    setButtonsOutput({
+                      action: "public:submit",
+                      payload: formatSerializedPayload(payload),
+                    });
                   }}
                 >
                   <Layout columns={12} gap="md">
                     <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                      <Input
+                      <FormInput
                         name="customerName"
                         label="Customer Name"
                         placeholder="Required to unlock Submit"
@@ -2238,10 +2993,57 @@ export default function FormGeneratorDemo({
                       />
                     </Layout.Item>
                     <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                      <Input
+                      <FormInput
                         name="poNumber"
                         label="Purchase Order #"
                         placeholder="PO-2026-01"
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+                      <FormInputType
+                        type="email"
+                        name="billingEmail"
+                        label="Billing Contact Email"
+                        placeholder="billing@company.com"
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+                      <FormSelect
+                        name="shippingCountry"
+                        label="Shipping Country"
+                        options={[
+                          { value: "de", label: "Germany" },
+                          { value: "nl", label: "Netherlands" },
+                          { value: "at", label: "Austria" },
+                        ]}
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+                      <FormInput
+                        name="shippingCity"
+                        label="Shipping City"
+                        placeholder="Hamburg"
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={{ base: 12, md: 6 }}>
+                      <FormInput
+                        name="postalCode"
+                        label="Postal Code"
+                        placeholder="20095"
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={12}>
+                      <FormTextarea
+                        name="deliveryNotes"
+                        label="Delivery Instructions"
+                        rows={2}
+                        placeholder="Dock hours, gate code, or handling notes..."
+                      />
+                    </Layout.Item>
+                    <Layout.Item colSpan={12}>
+                      <FormSwitch
+                        name="expressShipping"
+                        label="Priority Express Dispatch"
                       />
                     </Layout.Item>
                   </Layout>
@@ -2252,11 +3054,11 @@ export default function FormGeneratorDemo({
             <div className="ff-fg-panel">
               <h4 className="ff-fg-panel__title">Button Event Inspector</h4>
               <p className="ff-fg-panel__subtext">
-                Notice how <strong>Confirm Order</strong> stays disabled while
-                Customer Name is empty, shows a spinner while submitting, and
-                docks to the bottom bar in Mobile View.
+                Switch to <strong>Mobile View (375px Sticky)</strong> and
+                scroll inside the device frame—the action buttons remain frozen
+                at the bottom while form fields scroll beneath them.
               </p>
-              {buttonsOutput ? (
+              {buttonsOutput !== null ? (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(buttonsOutput, null, 2)}
                 </pre>
@@ -2280,31 +3082,36 @@ export default function FormGeneratorDemo({
             <p className="ff-fg-section-desc">
               Showcases all built-in connected controls alongside a custom{" "}
               <code>StarRating</code> widget connected via{" "}
-              <code>createConnectedField</code>.
+              <code>Form.createConnectedField</code>.
             </p>
             <div className="ff-fg-row-actions">
-              <span className="ff-fg-anchor-tag">#demo-components</span>
-              <label className="ff-fg-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={galleryDisabled}
-                  onChange={(e) => setGalleryDisabled(e.target.checked)}
-                />
-                Disabled
-              </label>
-              <label className="ff-fg-checkbox-row">
-                <input
-                  type="checkbox"
-                  checked={galleryNoBorder}
-                  onChange={(e) => setGalleryNoBorder(e.target.checked)}
-                />
-                No Border
-              </label>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenGalleryEditor}
+              >
+                View Code in Editor
+              </Button>
+              <Checkbox
+                label="Disabled"
+                checked={galleryDisabled}
+                onChange={setGalleryDisabled}
+              />
+              <Checkbox
+                label="No Border"
+                checked={galleryNoBorder}
+                onChange={setGalleryNoBorder}
+              />
             </div>
           </div>
 
           <div className="ff-fg-split">
-            <div className="ff-fg-card">
+            <div
+              className={clsx(
+                "ff-fg-card",
+                galleryDisabled && "ff-fg-card--disabled"
+              )}
+            >
               <Form
                 disabled={galleryDisabled}
                 initialValues={{
@@ -2318,32 +3125,37 @@ export default function FormGeneratorDemo({
                   groupData: { city: "Hamburg", postalCode: "20095" },
                 }}
                 buttons={{ submit: { label: "Inspect All Controls" } }}
-                onSubmit={(payload) => setGalleryOutput(payload)}
+                onSubmit={(payload) =>
+                  setGalleryOutput(formatSerializedPayload(payload))
+                }
               >
                 <Layout columns={12} gap="md">
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Input
+                    <FormInput
                       name="textInput"
                       label="Input (Clearable)"
                       clearable
+                      disabled={galleryDisabled}
                       noBorder={galleryNoBorder}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <InputType
+                    <FormInputType
                       type="search"
                       name="searchInput"
                       label="InputType (Search)"
+                      disabled={galleryDisabled}
                       noBorder={galleryNoBorder}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
-                    <Select
+                    <FormSelect
                       name="selectInput"
                       label="Select (Searchable)"
                       searchable
+                      disabled={galleryDisabled}
                       noBorder={galleryNoBorder}
                       options={[
                         { value: "ts", label: "TypeScript 5" },
@@ -2356,49 +3168,55 @@ export default function FormGeneratorDemo({
                   <Layout.Item colSpan={{ base: 12, md: 6 }}>
                     <ConnectedStarRating
                       name="ratingScore"
-                      label="Custom Component (createConnectedField)"
+                      label="Custom Component (Form.createConnectedField)"
+                      disabled={galleryDisabled}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={12}>
-                    <Textarea
+                    <FormTextarea
                       name="textareaInput"
                       label="Textarea (Auto-Resize)"
                       autoResize
                       rows={2}
+                      disabled={galleryDisabled}
                       noBorder={galleryNoBorder}
                       placeholder="Grows automatically as you type..."
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 4 }}>
-                    <Checkbox
+                    <FormCheckbox
                       name="checkboxInput"
                       label="Checkbox Control"
                       description="With helper description"
+                      disabled={galleryDisabled}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 4 }}>
-                    <Switch
+                    <FormSwitch
                       name="switchInput"
                       label="Switch Control"
                       description="Boolean toggle"
+                      disabled={galleryDisabled}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={{ base: 12, md: 4 }}>
-                    <Radio
+                    <FormRadio
                       name="radioInput"
                       label="Radio Control"
                       description="Single option"
+                      disabled={galleryDisabled}
                     />
                   </Layout.Item>
 
                   <Layout.Item colSpan={12}>
-                    <GroupInput
+                    <FormGroupInput
                       name="groupData"
                       label="GroupInput (Composite Object)"
+                      disabled={galleryDisabled}
                       items={[
                         {
                           name: "city",
@@ -2423,10 +3241,10 @@ export default function FormGeneratorDemo({
               <h4 className="ff-fg-panel__title">Component State Output</h4>
               <p className="ff-fg-panel__subtext">
                 Demonstrates uniform value serialization across primitive
-                inputs, booleans, composite <code>GroupInput</code> objects, and
-                custom <code>createConnectedField</code> widgets.
+                inputs, booleans, composite <code>Form.GroupInput</code> objects,
+                and custom <code>Form.createConnectedField</code> widgets.
               </p>
-              {galleryOutput ? (
+              {galleryOutput !== null ? (
                 <pre className="ff-fg-code-output">
                   {JSON.stringify(galleryOutput, null, 2)}
                 </pre>
@@ -2441,7 +3259,7 @@ export default function FormGeneratorDemo({
         </Collapse>
       </CollapseGroup>
 
-      {/* Reusable W3Schools-Style Live Code Editor Window */}
+      {/* Reusable Live Code Editor Window */}
       <LiveCodeEditor
         open={editorState.open}
         title={editorState.title}
