@@ -89,21 +89,17 @@
 
 /* ===========================
    Disabled
-=========================== */
+   =========================== */
 
-.ff-field--disabled .ff-field__label {
-  color: var(--color-text-secondary);
-}
-
+.ff-field--disabled .ff-field__label,
 .ff-field--disabled .ff-field__helper {
-  color: var(--color-text-secondary);
+  color: var(--color-text-disabled);
 }
 
 /*
  * Keep semantic feedback visible even when
  * the field itself is disabled.
  */
-
 .ff-field--disabled .ff-field__error {
   color: var(--color-danger);
 }

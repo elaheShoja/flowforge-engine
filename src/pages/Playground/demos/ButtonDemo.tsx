@@ -7,6 +7,10 @@ import {
   CollapseGroup,
   Icon,
   Select,
+  buttonPresets,
+  type ButtonPresetName,
+  type ButtonSize,
+  type ButtonVariant,
 } from "@/engine/components";
 
 import "../Playground.css";
@@ -15,6 +19,8 @@ interface ButtonDemoProps {
   focusId?: string;
   innerFocusId?: string;
 }
+
+const PRESET_NAMES = Object.keys(buttonPresets) as ButtonPresetName[];
 
 export default function ButtonDemo({
   focusId,
@@ -27,6 +33,7 @@ export default function ButtonDemo({
   const sectionIds = [
     "button-interactive",
     "button-basic-usage",
+    "button-presets",
     "button-variants",
     "button-sizes",
     "button-states",
@@ -39,6 +46,24 @@ export default function ButtonDemo({
       sectionIds.includes(focusId)
         ? focusId
         : "button-interactive",
+    ]);
+
+  /* ==================================================
+     Presets Group
+  ================================================== */
+
+  const presetInnerIds = [
+    "button-presets-catalog",
+    "button-presets-overrides",
+    "button-presets-loading",
+  ];
+
+  const [presetActiveIds, setPresetActiveIds] =
+    useState<string[]>([
+      innerFocusId &&
+      presetInnerIds.includes(innerFocusId)
+        ? innerFocusId
+        : "button-presets-catalog",
     ]);
 
   /* ==================================================
@@ -106,25 +131,14 @@ export default function ButtonDemo({
      Interactive Playground
   ================================================== */
 
+  const [preset, setPreset] =
+    useState<ButtonPresetName | "none">("none");
+
   const [variant, setVariant] =
-    useState<
-      | "primary"
-      | "secondary"
-      | "outline"
-      | "ghost"
-      | "danger"
-      | "success"
-      | "warning"
-    >("primary");
+    useState<ButtonVariant>("primary");
 
   const [size, setSize] =
-    useState<
-      | "xs"
-      | "sm"
-      | "md"
-      | "lg"
-      | "xl"
-    >("md");
+    useState<ButtonSize>("md");
 
   const [disabled, setDisabled] =
     useState(false);
@@ -162,22 +176,37 @@ export default function ButtonDemo({
 
             <div className="playground-controls">
 
+              {/* Preset */}
+
+              <Select
+                label="Preset"
+                value={preset}
+                onChange={(value) => {
+                  const next = value as ButtonPresetName | "none";
+                  setPreset(next);
+                  if (next !== "none") {
+                    setVariant(buttonPresets[next].variant);
+                  }
+                }}
+                options={[
+                  {
+                    value: "none",
+                    label: "None (Custom)",
+                  },
+                  ...PRESET_NAMES.map((name) => ({
+                    value: name,
+                    label: `${name} (${buttonPresets[name].label})`,
+                  })),
+                ]}
+              />
+
               {/* Variant */}
 
               <Select
                 label="Variant"
                 value={variant}
                 onChange={(value) => {
-                  setVariant(
-                    value as
-                      | "primary"
-                      | "secondary"
-                      | "outline"
-                      | "ghost"
-                      | "danger"
-                      | "success"
-                      | "warning"
-                  );
+                  setVariant(value as ButtonVariant);
                 }}
                 options={[
                   {
@@ -217,14 +246,7 @@ export default function ButtonDemo({
                 label="Size"
                 value={size}
                 onChange={(value) => {
-                  setSize(
-                    value as
-                      | "xs"
-                      | "sm"
-                      | "md"
-                      | "lg"
-                      | "xl"
-                  );
+                  setSize(value as ButtonSize);
                 }}
                 options={[
                   {
@@ -280,14 +302,14 @@ export default function ButtonDemo({
             <div className="playground-preview">
 
               <Button
+                preset={preset === "none" ? undefined : preset}
                 variant={variant}
                 size={size}
                 disabled={disabled}
                 loading={loading}
                 fullWidth={fullWidth}
-              >
-                FlowForge Button
-              </Button>
+                label={preset === "none" ? "FlowForge Button" : undefined}
+              />
 
             </div>
 
@@ -316,6 +338,86 @@ export default function ButtonDemo({
             </div>
 
             <BasicButtonExample />
+
+          </div>
+        </Collapse>
+
+
+        {/* ==================================================
+            Presets
+        ================================================== */}
+
+        <Collapse
+          id="button-presets"
+          title="Button Presets"
+        >
+          <div className="playground-section">
+
+            <div className="playground-section__header">
+              <h2>
+                Button Presets
+              </h2>
+
+              <p>
+                Reusable semantic presets apply canonical labels, variants, icons, and HTML button types across forms, dialogs, and toolbars while remaining fully customizable.
+              </p>
+            </div>
+
+            <CollapseGroup
+              activeIds={presetActiveIds}
+              multiple
+              onChange={setPresetActiveIds}
+              focusId={
+                innerFocusId &&
+                presetInnerIds.includes(innerFocusId)
+                  ? innerFocusId
+                  : undefined
+              }
+            >
+              {/* All Built-In Presets */}
+              <Collapse
+                id="button-presets-catalog"
+                title="Built-In Presets"
+              >
+                <div className="playground-section">
+                  <div className="button-icons-demo">
+                    {PRESET_NAMES.map((presetName) => (
+                      <Button key={presetName} preset={presetName} />
+                    ))}
+                  </div>
+                </div>
+              </Collapse>
+
+              {/* Overriding Preset Properties */}
+              <Collapse
+                id="button-presets-overrides"
+                title="Customizing Presets"
+              >
+                <div className="playground-section">
+                  <div className="button-icons-demo">
+                    <Button preset="save" label="Save Draft" variant="secondary" />
+                    <Button preset="send" label="Send Invitation" />
+                    <Button preset="delete" label="Remove Record" />
+                    <Button preset="back" variant="ghost" label="Previous Step" />
+                  </div>
+                </div>
+              </Collapse>
+
+              {/* Preset Loading Labels */}
+              <Collapse
+                id="button-presets-loading"
+                title="Preset Loading States"
+              >
+                <div className="playground-section">
+                  <div className="button-icons-demo">
+                    <Button preset="submit" loading />
+                    <Button preset="save" loading />
+                    <Button preset="send" loading />
+                    <Button preset="delete" loading />
+                  </div>
+                </div>
+              </Collapse>
+            </CollapseGroup>
 
           </div>
         </Collapse>
@@ -662,8 +764,8 @@ export default function ButtonDemo({
               >
                 <div className="playground-section">
 
-                  <Button loading>
-                    Saving
+                  <Button loading loadingLabel="Saving...">
+                    Save
                   </Button>
 
                 </div>
@@ -714,56 +816,56 @@ export default function ButtonDemo({
 
             <div className="button-icons-demo">
 
-                <Button
-                    size="md"
-                    leftIcon={
-                    <Icon
-                        name="add"
-                        size={18}
-                    />
-                    }
-                >
-                    Add Item
-                </Button>
+              <Button
+                size="md"
+                leftIcon={
+                  <Icon
+                    name="add"
+                    size={18}
+                  />
+                }
+              >
+                Add Item
+              </Button>
 
-                <Button
-                    size="md"
-                    rightIcon={
-                    <Icon
-                        name="search"
-                        size={18}
-                    />
-                    }
-                >
-                    Search
-                </Button>
+              <Button
+                size="md"
+                rightIcon={
+                  <Icon
+                    name="search"
+                    size={18}
+                  />
+                }
+              >
+                Search
+              </Button>
 
-                <Button
-                    size="md"
-                    leftIcon={
-                    <Icon
-                        name="check"
-                        size={18}
-                    />
-                    }
-                >
-                    Save
-                </Button>
+              <Button
+                size="md"
+                leftIcon={
+                  <Icon
+                    name="check"
+                    size={18}
+                  />
+                }
+              >
+                Save
+              </Button>
 
-                <Button
-                    size="md"
-                    leftIcon={
-                    <Icon
-                        name="remove"
-                        size={18}
-                    />
-                    }
-                    variant="danger"
-                >
-                    Remove
-                </Button>
+              <Button
+                size="md"
+                leftIcon={
+                  <Icon
+                    name="remove"
+                    size={18}
+                  />
+                }
+                variant="danger"
+              >
+                Remove
+              </Button>
 
-                </div>
+            </div>
 
           </div>
         </Collapse>

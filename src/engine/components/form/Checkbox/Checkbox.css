@@ -303,26 +303,31 @@
 
 .ff-checkbox--disabled {
   cursor: not-allowed;
-
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
-.ff-checkbox--disabled
-  .ff-checkbox__input {
+.ff-checkbox--disabled .ff-checkbox__input {
   cursor: not-allowed;
 }
 
-.ff-checkbox--disabled
-  .ff-checkbox__control {
+.ff-checkbox--disabled .ff-checkbox__control {
   background: var(--color-surface-disabled);
-
+  border-color: var(--color-border);
   cursor: not-allowed;
 }
 
-.ff-checkbox--disabled
-  .ff-checkbox__label,
-.ff-checkbox--disabled
-  .ff-checkbox__description {
+.ff-checkbox--disabled .ff-checkbox__input:checked + .ff-checkbox__control {
+  background: color-mix(in srgb, var(--color-primary) 42%, var(--color-background));
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+}
+
+.ff-checkbox--disabled .ff-checkbox__input:checked + .ff-checkbox__control .ff-checkbox__mark {
+  display: flex;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ff-checkbox--disabled .ff-checkbox__label,
+.ff-checkbox--disabled .ff-checkbox__description {
   color: var(--color-text-disabled);
 }
 

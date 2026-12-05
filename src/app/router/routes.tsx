@@ -8,6 +8,7 @@ import DocumentationLayout from "@/pages/Documentation/DocumentationLayout";
 import Documentation from "@/pages/Documentation/Documentation";
 import ComponentDocumentation from "@/pages/Documentation/components/ComponentDocumentation";
 import ValidationDocumentation from "@/pages/Documentation/validation/ValidationDocumentation";
+import FormEngineDocumentation from "@/pages/Documentation/form-engine/FormEngineDocumentation";
 
 import Playground from "@/pages/Playground/Playground";
 
@@ -56,6 +57,16 @@ export default function AppRoutes() {
           <Route
             path="validation/:pageId"
             element={<ValidationDocumentation />}
+          />
+
+          <Route
+            path="form-engine"
+            element={<FormEngineDocumentation />}
+          />
+
+          <Route
+            path="form-engine/:pageId"
+            element={<FormEngineDocumentation />}
           />
         </Route>
 

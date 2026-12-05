@@ -3,7 +3,7 @@ import type {
 } from "../types/validation.types";
 
 const emailPattern =
-  /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,}$/;
 
 export const emailRule: ValidationRuleDefinition = {
   type: "email",
@@ -25,11 +25,30 @@ export const emailRule: ValidationRuleDefinition = {
       return null;
     }
 
-    if (context.value.trim() === "") {
+    const trimmed = context.value.trim();
+
+    if (trimmed === "") {
       return null;
     }
 
-    if (emailPattern.test(context.value)) {
+    // Reject consecutive dots or leading/trailing dots in local-part
+    const [localPart] = trimmed.split("@");
+    if (
+      !localPart ||
+      localPart.startsWith(".") ||
+      localPart.endsWith(".") ||
+      localPart.includes("..")
+    ) {
+      return {
+        rule: rule.type,
+        code: "email",
+        message: rule.message ?? "Please enter a valid email address.",
+        field: context.field,
+        path: context.path,
+      };
+    }
+
+    if (emailPattern.test(trimmed)) {
       return null;
     }
 

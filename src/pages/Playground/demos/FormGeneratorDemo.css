@@ -1,0 +1,383 @@
+/* ==========================================================================
+   Form Generator & Engine Demo Page Layout (.ff-fg-*)
+   Demo-specific section spacing, grids, and preview containers only.
+========================================================================== */
+
+.ff-fg-section-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.ff-fg-section-desc {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 74ch;
+}
+
+.ff-fg-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.85fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.ff-fg-builder-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.15fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+.ff-fg-builder-right {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ff-fg-builder-right > .ff-fg-panel {
+  flex: 1;
+}
+
+.ff-fg-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.ff-fg-card--disabled,
+.ff-fg-card--disabled * {
+  cursor: not-allowed !important;
+}
+
+.ff-fg-card--disabled svg,
+.ff-fg-card--disabled [role="switch"],
+.ff-fg-card--disabled [role="checkbox"],
+.ff-fg-card--disabled [role="radio"] {
+  opacity: 0.55;
+}
+
+.ff-fg-panel {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ff-fg-panel__title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.ff-fg-panel__subtext {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.ff-fg-subtabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #e2e8f0;
+  padding-bottom: 10px;
+}
+
+.ff-fg-control-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+
+.ff-fg-control-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ff-fg-control-item--center {
+  justify-content: center;
+  min-height: 40px;
+}
+
+.ff-fg-control-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.ff-fg-field-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ff-fg-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ff-fg-field-item {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ff-fg-field-item--full {
+  grid-column: 1 / -1;
+}
+
+.ff-fg-field-item__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ff-fg-field-item__meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ff-fg-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+}
+
+.ff-fg-pill--neutral {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.ff-fg-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ff-fg-code-output {
+  background-color: #0f172a;
+  color: #38bdf8;
+  padding: 14px;
+  border-radius: 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-x: auto;
+  margin: 0;
+  max-height: 360px;
+}
+
+.ff-fg-empty-box {
+  padding: 24px 16px;
+  text-align: center;
+  color: #64748b;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  background-color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+.ff-fg-error-text {
+  color: #dc2626;
+  font-size: 12px;
+  margin: 0;
+}
+
+/* Validator Catalog Grid */
+.ff-fg-validator-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 22px 0 10px;
+}
+
+.ff-fg-validator-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.ff-fg-validator-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ff-fg-validator-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ff-fg-validator-card__name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ff-fg-validator-card__desc {
+  font-size: 11px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Lifecycle Timeline */
+.ff-fg-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ff-fg-timeline__step {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 3px solid #3b82f6;
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ff-fg-timeline__step--aborted {
+  border-left-color: #ef4444;
+}
+
+.ff-fg-timeline__step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.ff-fg-timeline__step-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  color: #64748b;
+}
+
+/* Mobile Viewport Frame Preview */
+.ff-fg-viewport-stage {
+  display: flex;
+  justify-content: center;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.ff-fg-viewport-frame {
+  width: 100%;
+  box-sizing: border-box;
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+  transition: max-width 0.25s ease;
+}
+
+.ff-fg-viewport-frame--mobile {
+  max-width: 375px;
+  height: 400px;
+  border-width: 3px;
+  border-color: #334155;
+  border-radius: 24px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+  padding: 20px 16px 116px;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.ff-fg-viewport-frame--mobile .ff-form-actions--sticky-always {
+  position: sticky;
+  bottom: -116px;
+  left: 0;
+  right: 0;
+  margin: 16px -16px -116px;
+  padding: 10px 12px;
+  flex-wrap: wrap;
+  justify-content: stretch;
+  gap: 8px;
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
+  z-index: 2;
+}
+
+.ff-fg-viewport-frame--mobile .ff-form-actions--sticky-always > * {
+  flex: 1 1 calc(50% - 4px);
+  min-width: 0;
+}
+
+/* Custom Star Rating Widget Layout for Extensibility Showcase */
+.ff-fg-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ff-fg-rating__label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.ff-fg-rating__stars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 1120px) {
+  .ff-fg-fields-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ff-fg-split,
+  .ff-fg-builder-split {
+    grid-template-columns: 1fr;
+  }
+}

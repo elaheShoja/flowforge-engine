@@ -9,11 +9,9 @@ import {
   Layout,
   Select,
   Textarea,
+  type GridSpan,
+  type LayoutGap,
 } from "@/engine/components";
-import type {
-  GridSpan,
-  LayoutGap,
-} from "@/engine/components/layout/Layout/Layout.types";
 
 import "../Playground.css";
 
@@ -33,6 +31,7 @@ export default function LayoutDemo({
   const sectionIds = [
     "layout-interactive",
     "layout-basic-usage",
+    "layout-bordered",
     "layout-columns",
     "layout-responsive-columns",
     "layout-spans",
@@ -48,7 +47,7 @@ export default function LayoutDemo({
   ]);
 
   /* ==================================================
-     Inner Focus IDs (Spans)
+     Inner Focus IDs (Spans & Bordered)
   ================================================== */
 
   const spanSectionIds = [
@@ -62,6 +61,17 @@ export default function LayoutDemo({
       : "layout-spans-columns",
   ]);
 
+  const borderedSectionIds = [
+    "layout-bordered-root",
+    "layout-bordered-items",
+  ];
+
+  const [borderedActiveIds, setBorderedActiveIds] = useState<string[]>([
+    innerFocusId && borderedSectionIds.includes(innerFocusId)
+      ? innerFocusId
+      : "layout-bordered-root",
+  ]);
+
   /* ==================================================
      Interactive Playground State
   ================================================== */
@@ -71,6 +81,8 @@ export default function LayoutDemo({
   const [item1ColSpan, setItem1ColSpan] = useState<GridSpan>(1);
   const [item1RowSpan, setItem1RowSpan] = useState<GridSpan>(1);
   const [showItem3, setShowItem3] = useState(true);
+  const [borderedLayout, setBorderedLayout] = useState(false);
+  const [borderedItems, setBorderedItems] = useState(false);
 
   return (
     <div className="playground-stack">
@@ -178,23 +190,44 @@ export default function LayoutDemo({
                 onChange={setShowItem3}
                 alignWithField
               />
+
+              {/* Bordered Layout */}
+
+              <Checkbox
+                label="Bordered Layout"
+                checked={borderedLayout}
+                onChange={setBorderedLayout}
+                alignWithField
+              />
+
+              {/* Bordered Items */}
+
+              <Checkbox
+                label="Bordered Items"
+                checked={borderedItems}
+                onChange={setBorderedItems}
+              />
             </div>
 
             <div className="playground-preview">
-              <Layout columns={columns} gap={gap}>
-                <Layout.Item colSpan={item1ColSpan} rowSpan={item1RowSpan}>
+              <Layout columns={columns} gap={gap} bordered={borderedLayout}>
+                <Layout.Item
+                  colSpan={item1ColSpan}
+                  rowSpan={item1RowSpan}
+                  bordered={borderedItems}
+                >
                   <Input
                     label="Item 1 (Configurable Span)"
                     placeholder="First item..."
                   />
                 </Layout.Item>
 
-                <Layout.Item>
+                <Layout.Item bordered={borderedItems}>
                   <Input label="Item 2" placeholder="Second item..." />
                 </Layout.Item>
 
                 {showItem3 && (
-                  <Layout.Item>
+                  <Layout.Item bordered={borderedItems}>
                     <Select
                       label="Item 3"
                       options={[
@@ -205,7 +238,7 @@ export default function LayoutDemo({
                   </Layout.Item>
                 )}
 
-                <Layout.Item>
+                <Layout.Item bordered={borderedItems}>
                   <Textarea
                     label="Item 4"
                     placeholder="Additional notes..."
@@ -218,7 +251,9 @@ export default function LayoutDemo({
             <p className="playground-value">
               Current Configuration:{" "}
               <strong>
-                {columns} Columns | Gap: {gap} | Item 1 Span: {item1ColSpan}x{item1RowSpan}
+                {columns} Columns | Gap: {gap} | Item 1 Span: {item1ColSpan}x
+                {item1RowSpan} | Bordered: {borderedLayout ? "Layout" : "Off"}
+                {borderedItems ? " + Items" : ""}
               </strong>
             </p>
           </div>
@@ -244,6 +279,79 @@ export default function LayoutDemo({
               <Input label="First Name" placeholder="John" />
               <Input label="Last Name" placeholder="Doe" />
             </Layout>
+          </div>
+        </Collapse>
+
+        {/* ==================================================
+            Bordered Containers
+        ================================================== */}
+
+        <Collapse
+          id="layout-bordered"
+          title="Bordered Containers"
+        >
+          <div className="playground-section">
+            <div className="playground-section__header">
+              <h2>Bordered Containers</h2>
+              <p>
+                Apply FlowForge token-driven borders, rounded corners, and inner padding to either the root Layout container or individual Layout.Item cells.
+              </p>
+            </div>
+
+            <CollapseGroup
+              activeIds={borderedActiveIds}
+              multiple
+              onChange={setBorderedActiveIds}
+              focusId={
+                innerFocusId && borderedSectionIds.includes(innerFocusId)
+                  ? innerFocusId
+                  : undefined
+              }
+            >
+              {/* Bordered Root Layout */}
+              <Collapse
+                id="layout-bordered-root"
+                title="Bordered Layout Container"
+              >
+                <div className="playground-section">
+                  <Layout columns={2} gap="md" bordered>
+                    <Input label="Workspace Name" placeholder="FlowForge Core" />
+                    <Input label="Environment" placeholder="Production" />
+                    <Layout.Item colSpan={2}>
+                      <Textarea
+                        label="Container Description"
+                        placeholder="All fields share a single bordered grid card."
+                        rows={2}
+                      />
+                    </Layout.Item>
+                  </Layout>
+                </div>
+              </Collapse>
+
+              {/* Bordered Layout Items */}
+              <Collapse
+                id="layout-bordered-items"
+                title="Bordered Layout Items"
+              >
+                <div className="playground-section">
+                  <Layout columns={{ base: 1, md: 2 }} gap="lg">
+                    <Layout.Item bordered>
+                      <div className="playground-stack">
+                        <Input label="Primary Contact Name" placeholder="Jane Doe" />
+                        <Input label="Primary Contact Email" placeholder="jane@company.com" />
+                      </div>
+                    </Layout.Item>
+
+                    <Layout.Item bordered>
+                      <div className="playground-stack">
+                        <Input label="Billing Contact Name" placeholder="John Smith" />
+                        <Input label="Billing Contact Email" placeholder="billing@company.com" />
+                      </div>
+                    </Layout.Item>
+                  </Layout>
+                </div>
+              </Collapse>
+            </CollapseGroup>
           </div>
         </Collapse>
 
@@ -445,11 +553,11 @@ export default function LayoutDemo({
             <div className="playground-section__header">
               <h2>Form Composition</h2>
               <p>
-                A realistic enterprise ERP form layout combining responsive columns, spans, and action buttons.
+                A realistic enterprise ERP form layout combining bordered containers, responsive columns, spans, and preset action buttons.
               </p>
             </div>
 
-            <Layout columns={{ base: 1, md: 6, lg: 12 }} gap="md">
+            <Layout columns={{ base: 1, md: 6, lg: 12 }} gap="md" bordered>
               <Layout.Item colSpan={{ base: 1, md: 3, lg: 6 }}>
                 <Input label="Organization Legal Name" required />
               </Layout.Item>
@@ -477,9 +585,9 @@ export default function LayoutDemo({
               </Layout.Item>
 
               <Layout.Item colSpan={{ base: 1, md: 6, lg: 12 }}>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "0.5rem" }}>
-                  <Button variant="secondary">Cancel</Button>
-                  <Button variant="primary">Save Changes</Button>
+                <div className="playground-actions">
+                  <Button preset="cancel" />
+                  <Button preset="save" />
                 </div>
               </Layout.Item>
             </Layout>

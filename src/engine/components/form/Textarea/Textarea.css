@@ -101,10 +101,9 @@
 .ff-textarea--disabled,
 .ff-textarea:disabled {
   opacity: 0.6;
-
   cursor: not-allowed;
-
   background: var(--color-surface-disabled);
+  color: var(--color-text-secondary);
 }
 
 .ff-textarea--disabled:hover,

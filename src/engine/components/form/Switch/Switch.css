@@ -231,14 +231,29 @@
 
 /* ==========================================================
    Disabled
-========================================================== */
+   ========================================================== */
 
 .ff-switch--disabled {
   cursor: not-allowed;
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
-.ff-switch--disabled
-  .ff-switch__control {
+.ff-switch--disabled .ff-switch__control {
   cursor: not-allowed;
+  background: var(--color-surface-disabled);
+  border-color: var(--color-border);
+}
+
+.ff-switch--disabled .ff-switch__input:checked + .ff-switch__control {
+  background: color-mix(in srgb, var(--ff-primary-color, #2563eb) 42%, var(--color-background, #ffffff));
+  border-color: color-mix(in srgb, var(--ff-primary-color, #2563eb) 50%, var(--ff-border-color, #cbd5e1));
+}
+
+.ff-switch--disabled .ff-switch__thumb {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.ff-switch--disabled .ff-switch__label,
+.ff-switch--disabled .ff-switch__description {
+  color: var(--color-text-disabled);
 }

@@ -1,20 +1,29 @@
 import {
+  ArrowLeft,
+  Ban,
   Check,
   ChevronDown,
   ChevronUp,
   CircleAlert,
   CircleCheck,
   CircleX,
+  Code,
+  Copy,
   Eye,
   EyeOff,
   Info,
   Link,
   LoaderCircle,
   Mail,
-  Phone,
   Minus,
+  Pencil,
+  Phone,
   Plus,
+  RotateCcw,
+  Save,
   Search,
+  Send,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -25,16 +34,25 @@ export const iconRegistry = {
 
   expand: ChevronDown,
   collapse: ChevronUp,
+  back: ArrowLeft,
 
   /* =========================
-     Actions
+     Actions & Presets
   ========================= */
 
   add: Plus,
   remove: Minus,
   clear: X,
   close: X,
+  cancel: Ban,
   check: Check,
+  save: Save,
+  send: Send,
+  reset: RotateCcw,
+  delete: Trash2,
+  edit: Pencil,
+  copy: Copy,
+  code: Code,
 
   /* =========================
      Input Types
@@ -68,5 +86,4 @@ export const iconRegistry = {
   loading: LoaderCircle,
 } as const;
 
-export type IconName =
-  keyof typeof iconRegistry;
+export type IconName = keyof typeof iconRegistry;

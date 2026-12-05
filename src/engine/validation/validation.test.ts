@@ -621,23 +621,51 @@ describe("Validation", () => {
   });
 
   describe("email", () => {
-    it("should accept a valid email", () => {
+  it("should accept a valid email", () => {
+    const result = validate(
+      { value: "elahe@example.com", field: "email" },
+      [{ type: "email" }],
+      validationRegistry
+    );
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("should reject an invalid email", () => {
+    const result = validate(
+      { value: "elahe@", field: "email" },
+      [{ type: "email" }],
+      validationRegistry
+    );
+
+    expect(result.valid).toBe(false);
+    expect(result.errors[0].code).toBe("email");
+  });
+
+  it("should ignore an empty value", () => {
+    const result = validate(
+      { value: "", field: "email" },
+      [{ type: "email" }],
+      validationRegistry
+    );
+
+    expect(result.valid).toBe(true);
+  });
+
+  it("should reject incomplete single-character TLDs and malformed email domains", () => {
+    const invalidEmails = [
+      "elaheshoja@gmail.c",
+      "user@domain",
+      "user@.com",
+      "user@domain..com",
+      ".user@gmail.com",
+      "user.@gmail.com",
+    ];
+
+    for (const invalidEmail of invalidEmails) {
       const result = validate(
         {
-          value: "elahe@example.com",
-          field: "email",
-        },
-        [{ type: "email" }],
-        validationRegistry
-      );
-
-      expect(result.valid).toBe(true);
-    });
-
-    it("should reject an invalid email", () => {
-      const result = validate(
-        {
-          value: "elahe@",
+          value: invalidEmail,
           field: "email",
         },
         [{ type: "email" }],
@@ -645,22 +673,21 @@ describe("Validation", () => {
       );
 
       expect(result.valid).toBe(false);
-      expect(result.errors[0].code).toBe("email");
-    });
+      expect(result.errors[0]?.code).toBe("email");
+    }
 
-    it("should ignore an empty value", () => {
-      const result = validate(
-        {
-          value: "",
-          field: "email",
-        },
-        [{ type: "email" }],
-        validationRegistry
-      );
+    const validResult = validate(
+      {
+        value: "elaheshoja.p@gmail.com",
+        field: "email",
+      },
+      [{ type: "email" }],
+      validationRegistry
+    );
 
-      expect(result.valid).toBe(true);
-    });
+    expect(validResult.valid).toBe(true);
   });
+});
 
   describe("pattern", () => {
     const pattern = "^[A-Z]+[0-9]+$";

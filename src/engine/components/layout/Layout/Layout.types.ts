@@ -83,6 +83,13 @@ export interface LayoutProps
   gap?: LayoutGap;
 
   /**
+   * Applies a standard FlowForge container border, radius, and inner padding.
+   *
+   * @default false
+   */
+  bordered?: boolean;
+
+  /**
    * Optional custom CSS class.
    */
   className?: string;
@@ -112,6 +119,13 @@ export interface LayoutItemProps
    * Can be a number (1-12) or a responsive map.
    */
   rowSpan?: LayoutSpan;
+
+  /**
+   * Applies a standard FlowForge container border, radius, and inner padding to the item.
+   *
+   * @default false
+   */
+  bordered?: boolean;
 
   /**
    * Optional custom CSS class.

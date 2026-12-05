@@ -1,15 +1,20 @@
 import clsx from "clsx";
 
 import Spinner from "../Spinner";
+import { Icon } from "../../Icon";
 
+import { getButtonPreset } from "./buttonPresets";
 import type { ButtonProps } from "./Button.types";
 import { buttonVariants } from "./Button.styles";
 
 import "./Button.css";
 
 export default function Button({
+  preset,
+  label,
+  loadingLabel,
   children,
-  variant = "primary",
+  variant,
   size = "md",
   loading = false,
   disabled = false,
@@ -19,14 +24,31 @@ export default function Button({
   leftIcon,
   rightIcon,
   className,
-  type = "button",
+  type,
   ...props
 }: ButtonProps) {
+  const presetConfig = preset ? getButtonPreset(preset) : undefined;
+
+  const resolvedVariant = variant ?? presetConfig?.variant ?? "primary";
+  const resolvedType = type ?? presetConfig?.type ?? "button";
+  const resolvedLoadingLabel = loadingLabel ?? presetConfig?.loadingLabel;
+
+  const resolvedLeftIcon =
+    leftIcon !== undefined
+      ? leftIcon
+      : presetConfig
+      ? <Icon name={presetConfig.icon} size={16} />
+      : undefined;
+
+  const baseContent = children ?? label ?? presetConfig?.label;
+  const resolvedContent =
+    loading && resolvedLoadingLabel ? resolvedLoadingLabel : baseContent;
+
   const isDisabled = disabled || loading;
 
   const classes = clsx(
     buttonVariants({
-      variant,
+      variant: resolvedVariant,
       size,
       fullWidth,
       noBorder: !!noBorder,
@@ -37,7 +59,7 @@ export default function Button({
 
   return (
     <button
-      type={type}
+      type={resolvedType}
       className={classes}
       disabled={isDisabled}
       aria-disabled={isDisabled}
@@ -49,27 +71,27 @@ export default function Button({
           <Spinner
             size="sm"
             variant={
-              variant === "outline" ||
-              variant === "ghost"
+              resolvedVariant === "outline" ||
+              resolvedVariant === "ghost"
                 ? "primary"
                 : "light"
             }
           />
         </span>
       ) : (
-        leftIcon && (
+        resolvedLeftIcon && (
           <span
             className="ff-button__icon"
             aria-hidden="true"
           >
-            {leftIcon}
+            {resolvedLeftIcon}
           </span>
         )
       )}
 
-      {children && (
+      {resolvedContent && (
         <span className="ff-button__label">
-          {children}
+          {resolvedContent}
         </span>
       )}
 

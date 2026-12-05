@@ -267,26 +267,31 @@
 
 .ff-radio--disabled {
   cursor: not-allowed;
-
-  opacity: 0.6;
+  opacity: 0.72;
 }
 
-.ff-radio--disabled
-  .ff-radio__input {
+.ff-radio--disabled .ff-radio__input {
   cursor: not-allowed;
 }
 
-.ff-radio--disabled
-  .ff-radio__control {
+.ff-radio--disabled .ff-radio__control {
   background: var(--color-surface-disabled);
-
+  border-color: var(--color-border);
   cursor: not-allowed;
 }
 
-.ff-radio--disabled
-  .ff-radio__label,
-.ff-radio--disabled
-  .ff-radio__description {
+.ff-radio--disabled .ff-radio__input:checked + .ff-radio__control {
+  background: color-mix(in srgb, var(--color-primary) 42%, var(--color-background));
+  border-color: color-mix(in srgb, var(--color-primary) 50%, var(--color-border));
+}
+
+.ff-radio--disabled .ff-radio__input:checked + .ff-radio__control .ff-radio__dot {
+  display: block;
+  background: rgba(255, 255, 255, 0.85);
+}
+
+.ff-radio--disabled .ff-radio__label,
+.ff-radio--disabled .ff-radio__description {
   color: var(--color-text-disabled);
 }
 
