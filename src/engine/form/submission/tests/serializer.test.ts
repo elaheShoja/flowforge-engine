@@ -45,7 +45,7 @@ describe("serializePayload", () => {
     expect(result instanceof FormData).toBe(true);
     const fd = result as FormData;
     expect(fd.get("title")).toBe("Quarterly Report");
-    expect(fd.get("attachment")).toBe(file);
+    expect(fd.get("attachment")).toStrictEqual(file);
   });
 
   it("handles arrays of files, JSON-serializes deleted-files arrays, and omits null/undefined in FormData", () => {

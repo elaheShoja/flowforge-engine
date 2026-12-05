@@ -1,15 +1,24 @@
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
-import type { ValidationError, ValidationRule, ValidationSchema } from "@/engine/validation";
+import type {
+  ValidationError,
+  ValidationRule,
+  ValidationSchema,
+} from "@/engine/validation";
 import type {
   ButtonPresetName,
   ButtonVariant,
   IconName,
   LayoutGap,
 } from "@/engine/components";
-import type { FormServiceRegistry } from "../registries/FormServiceRegistry";
-import type { FormComponentRegistry } from "../registries/FormComponentRegistry";
-import type { SerializationMode, FormSubmitHandler } from "../submission/types";
+import type {
+  FormCallbackContext,
+  FormServiceHandler,
+  FormSubmitHandler,
+  SerializationMode,
+} from "../submission/types";
 import type { FormSchema } from "../schema/schemaTypes";
+
+import type { FormServiceRegistry } from "../registries/FormServiceRegistry";
 
 export type FormValues = Record<string, unknown>;
 
@@ -96,11 +105,22 @@ export interface FormStore<TValues extends FormValues = FormValues> {
   subscribeForm: (callback: FormSubscriber) => () => void;
 }
 
-export interface FormSubmitContext<TValues extends FormValues = FormValues> {
-  payload: unknown;
-  formState: FormState<TValues>;
-  store: FormStore<TValues>;
+export interface CustomComponentRenderProps {
+  name: string;
+  label?: string;
+  value: unknown;
+  error?: string;
+  disabled?: boolean;
+  required?: boolean;
+  placeholder?: string;
+  helperText?: string;
+  onChange: (value: unknown) => void;
+  onBlur: () => void;
 }
+
+export type CustomComponentRenderer = (
+  props: CustomComponentRenderProps
+) => ReactNode;
 
 /* =========================================================
    Action Bar & Button Configuration Types
@@ -116,11 +136,10 @@ export interface PublicButtonOverride {
   icon?: IconName | ReactNode;
   variant?: ButtonVariant;
   disabled?: boolean;
-  onClick?: (context: {
-    values: FormValues;
-    store: FormStore<any>;
-    reset: () => void;
-  }) => void | Promise<void>;
+  onClick?: (
+    context: FormCallbackContext,
+    values: FormValues
+  ) => void | Promise<void>;
 }
 
 export type FormButtonsConfig = Partial<
@@ -138,18 +157,14 @@ export interface CustomButtonConfig {
 }
 
 export type FormCustomButtonHandler<TValues extends FormValues = FormValues> = (
-  values: TValues,
-  context: {
-    formState: FormState<TValues>;
-    store: FormStore<TValues>;
-  }
+  context: FormCallbackContext<TValues>,
+  values: TValues
 ) => void | Promise<void>;
 
 export interface FormProps<TValues extends FormValues = FormValues>
   extends Omit<ComponentPropsWithoutRef<"form">, "onSubmit" | "children"> {
   /**
-   * Optional declarative schema. When provided, <Form schema={...} />
-   * compiles and renders the schema using the unified Form Engine.
+   * Declarative schema defining layout, sections, fields, validation rules, and conditions.
    */
   schema?: FormSchema;
 
@@ -160,54 +175,45 @@ export interface FormProps<TValues extends FormValues = FormValues>
   enableReinitialize?: boolean;
   disabled?: boolean;
 
+  /**
+   * Declarative custom field renderers keyed by schema `component` name.
+   */
+  components?: Record<string, CustomComponentRenderer>;
+
+  /**
+   * Declarative named service handlers (including RTK Query mutation triggers).
+   */
+  services?: Record<string, FormServiceHandler<TValues>>;
+
   onSubmit?: FormSubmitHandler<any, unknown, TValues>;
   submitService?: string;
   submitParam?: Record<string, unknown>;
   serializationMode?: SerializationMode;
-
-  beforeSubmit?: (values: TValues) => Promise<TValues> | TValues;
-  onSubmitSuccess?: (response: unknown, context: FormSubmitContext<TValues>) => void;
-  onSubmitError?: (error: unknown, context: FormSubmitContext<TValues>) => void;
-  onCancel?: () => void;
-
-  /**
-   * Vertical spacing between stacked top-level form fields or layout blocks.
-   * Accepts FlowForge spacing tokens ("xs" | "sm" | "md" | "lg" | "xl") or pixel values.
-   * @default "lg"
-   */
-  gap?: LayoutGap;
-
-  /**
-   * Public button selection & overrides (submit, save, send, cancel, reset, back, close, delete, edit).
-   * Defaults to { submit: true, cancel: Boolean(onCancel) } when buttons are enabled.
-   */
-  buttons?: FormButtonsConfig | false;
-
-  /**
-   * Custom buttons defined by label, handler function name, CSS class, and icon.
-   */
-  customButtons?: CustomButtonConfig[];
-
-  /**
-   * Local handler lookup map for customButtons (falls back to FormServiceRegistry).
-   */
-  buttonHandlers?: Record<string, FormCustomButtonHandler<TValues>>;
-
-  /**
-   * Controls sticky/fixed positioning of the action bar.
-   * - "mobile" (default): fixed bottom bar on mobile viewports (<= 768px)
-   * - true: always fixed bottom bar
-   * - false: static inline flow
-   */
-  stickyButtons?: boolean | "mobile";
-
-  /**
-   * Optional CSS class applied to the sticky/action bar container.
-   */
-  actionBarClassName?: string;
-
   serviceRegistry?: FormServiceRegistry;
-  componentRegistry?: FormComponentRegistry;
+
+  beforeSubmit?: (
+    context: FormCallbackContext<TValues>,
+    values: TValues
+  ) => Promise<TValues | false | null> | TValues | false | null;
+  onSubmitSuccess?: (
+    context: FormCallbackContext<TValues>,
+    result: unknown
+  ) => void;
+  onSubmitError?: (
+    context: FormCallbackContext<TValues>,
+    error: unknown
+  ) => void;
+  onCancel?: (
+    context: FormCallbackContext<TValues>,
+    values: TValues
+  ) => void;
+
+  gap?: LayoutGap;
+  buttons?: FormButtonsConfig | false;
+  customButtons?: CustomButtonConfig[];
+  stickyButtons?: boolean | "mobile";
+  actionBarClassName?: string;
 
   children?: ReactNode;
 }
+export type { FormSubmitContext } from "../submission/types";

@@ -259,12 +259,22 @@
 
 /* ==========================================================
    Disabled
-========================================================== */
+   ========================================================== */
 
 .ff-group-input--disabled {
   cursor: not-allowed;
+  opacity: 0.75;
+  background: var(--color-surface-disabled);
+  border-color: var(--color-border);
+}
 
-  opacity: 0.6;
+.ff-group-input--disabled .ff-group-input__item,
+.ff-group-input--disabled .ff-group-input__item * {
+  cursor: not-allowed;
+}
+
+.ff-group-input--disabled .ff-group-input__item > :not(.ff-input) {
+  color: var(--color-text-secondary);
 }
 
 

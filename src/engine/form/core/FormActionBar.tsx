@@ -8,17 +8,17 @@ import {
   type IconName,
 } from "@/engine/components";
 import { useFormContext } from "./FormContext";
-import {
-  formServiceRegistry,
-  type FormServiceRegistry,
-} from "../registries/FormServiceRegistry";
 import type {
   CustomButtonConfig,
   FormButtonsConfig,
-  FormCustomButtonHandler,
   FormState,
   PublicButtonOverride,
 } from "./types";
+import type {
+  FormCallbackContext,
+  FormServiceHandler,
+  SerializationMode,
+} from "../submission/types";
 
 import "./FormActionBar.css";
 
@@ -49,21 +49,23 @@ function renderButtonIcon(icon?: IconName | ReactNode): ReactNode {
 }
 
 export interface FormActionBarProps {
+  formId?: string;
+  serializationMode?: SerializationMode;
   buttons?: FormButtonsConfig | false;
   customButtons?: CustomButtonConfig[];
-  buttonHandlers?: Record<string, FormCustomButtonHandler<any>>;
-  serviceRegistry?: FormServiceRegistry;
-  onCancel?: () => void;
+  services?: Record<string, FormServiceHandler<any>>;
+  onCancel?: (context: FormCallbackContext<any>, values: any) => void;
   formDisabled?: boolean;
   stickyButtons?: boolean | "mobile";
   className?: string;
 }
 
 export function FormActionBar({
+  formId = "flowforge-form",
+  serializationMode = "auto",
   buttons,
   customButtons = [],
-  buttonHandlers = {},
-  serviceRegistry = formServiceRegistry,
+  services = {},
   onCancel,
   formDisabled = false,
   stickyButtons = "mobile",
@@ -124,34 +126,31 @@ export function FormActionBar({
   }
 
   const handleCustomClick = async (btn: CustomButtonConfig, key: string) => {
-    const localHandler = buttonHandlers[btn.handler];
-    const registryHandler = serviceRegistry.get(btn.handler);
+    const serviceHandler = services[btn.handler];
 
-    if (!localHandler && !registryHandler) {
+    if (!serviceHandler) {
       if (import.meta.env?.DEV) {
         console.warn(
-          `[FlowForge Form] Custom button handler "${btn.handler}" was not found in buttonHandlers or FormServiceRegistry.`
+          `[FlowForge Form] Custom button handler "${btn.handler}" was not found in Form "services".`
         );
       }
       return;
     }
 
+    const context: FormCallbackContext = {
+      formId,
+      action: "customButton",
+      triggerButtonId: key,
+      handlerName: btn.handler,
+      serializationMode,
+      formState,
+      store,
+      timestamp: new Date().toISOString(),
+    };
+
     try {
       setBusyCustomId(key);
-
-      if (localHandler) {
-        await localHandler(formState.values, {
-          formState,
-          store,
-        });
-      } else if (registryHandler) {
-        await registryHandler(formState.values, {
-          payload: formState.values,
-          rawValues: formState.values,
-          formState,
-          store,
-        });
-      }
+      await serviceHandler(context, { ...formState.values });
     } finally {
       setBusyCustomId(null);
     }
@@ -215,16 +214,22 @@ export function FormActionBar({
               isSubmitType
                 ? undefined
                 : () => {
+                    const context: FormCallbackContext = {
+                      formId,
+                      action: "cancel",
+                      triggerButtonId: btn.key,
+                      serializationMode,
+                      formState,
+                      store,
+                      timestamp: new Date().toISOString(),
+                    };
+
                     if (btn.onClick) {
-                      void btn.onClick({
-                        values: formState.values,
-                        store,
-                        reset: () => store.reset(),
-                      });
+                      void btn.onClick(context, { ...formState.values });
                     } else if (btn.key === "reset") {
                       store.reset();
                     } else if (btn.key === "cancel" || btn.key === "close") {
-                      onCancel?.();
+                      onCancel?.(context, { ...formState.values });
                     }
                   }
             }

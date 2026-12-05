@@ -55,13 +55,12 @@ describe("Collapse vs. Visibility Independence Invariant", () => {
     fireEvent.click(screen.getByTestId("submit-btn"));
 
     await waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          orgName: "Acme Corp",
-          taxId: "TAX-9988",
-        }),
-        expect.anything()
-      );
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+      const [, submittedValues] = handleSubmit.mock.calls[0];
+      expect(submittedValues).toMatchObject({
+        orgName: "Acme Corp",
+        taxId: "TAX-9988",
+      });
     });
   });
 
@@ -115,13 +114,12 @@ describe("Collapse vs. Visibility Independence Invariant", () => {
     fireEvent.click(screen.getByTestId("submit-btn"));
 
     await waitFor(() => {
-      expect(handleSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tab1Text: "Modified Tab 1",
-          tab2Text: "Modified Tab 2",
-        }),
-        expect.anything()
-      );
+      expect(handleSubmit).toHaveBeenCalledTimes(1);
+      const [, submittedValues] = handleSubmit.mock.calls[0];
+      expect(submittedValues).toMatchObject({
+        tab1Text: "Modified Tab 1",
+        tab2Text: "Modified Tab 2",
+      });
     });
   });
 });

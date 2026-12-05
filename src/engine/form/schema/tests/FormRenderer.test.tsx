@@ -1,4 +1,3 @@
-/* @vitest-environment jsdom */
 
 /* @vitest-environment jsdom */
 
@@ -170,9 +169,16 @@ describe("FormRenderer (Metadata-to-JSX Compiler)", () => {
       expect(mockHandler).toHaveBeenCalledWith(
         expect.objectContaining({
           email: "contact@acme.com",
-          tenant: "org-1",
+          submitParam: { tenant: "org-1" },
         }),
-        expect.anything()
+        expect.objectContaining({
+          action: "service",
+          serviceName: "agency.register",
+          submittedValues: expect.objectContaining({
+            email: "contact@acme.com",
+            submitParam: { tenant: "org-1" },
+          }),
+        })
       );
     });
   });

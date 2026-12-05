@@ -1,106 +1,161 @@
 import { serializePayload } from "./serializer";
-import type { FormSubmitContext, SubmissionPipelineConfig } from "./types";
+import type {
+  FormCallbackContext,
+  SubmissionPipelineConfig,
+} from "./types";
 import type { FormValues } from "../core/types";
 
-/**
- * Executes the complete submission workflow:
- * 1. Form validation
- * 2. beforeSubmit data transformation
- * 3. Contextual parameter merging (submitParam overrides form values)
- * 4. Payload serialization (auto, json, or formData)
- * 5. Handler resolution (submitFn takes precedence over submitService)
- * 6. Success / error lifecycle invocation
- */
-export async function executeSubmitPipeline<
-  TValues extends FormValues = FormValues,
-  TResult = unknown,
->(config: SubmissionPipelineConfig<TValues, TResult>): Promise<boolean> {
+function cloneValues<T>(input: T): T {
+  if (typeof structuredClone === "function") {
+    try {
+      return structuredClone(input);
+    } catch {
+      // Fallback for non-cloneable values such as File instances
+    }
+  }
+  if (Array.isArray(input)) {
+    return input.map((item) => cloneValues(item)) as unknown as T;
+  }
+  if (
+    input &&
+    typeof input === "object" &&
+    !(input instanceof File) &&
+    !(input instanceof Blob)
+  ) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(input as Record<string, unknown>)) {
+      out[k] = cloneValues(v);
+    }
+    return out as T;
+  }
+  return input;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (!value || typeof value !== "object") return false;
+  if (Array.isArray(value)) return false;
+  if (typeof FormData !== "undefined" && value instanceof FormData) return false;
+  if (
+    value instanceof Date ||
+    value instanceof RegExp ||
+    value instanceof Map ||
+    value instanceof Set
+  ) {
+    return false;
+  }
+  const proto = Object.getPrototypeOf(value);
+  return proto === null || proto === Object.prototype;
+}
+
+export async function executeSubmitPipeline<TValues extends FormValues = FormValues>(
+  config: SubmissionPipelineConfig<TValues>
+): Promise<void> {
   const {
+    formId = "flowforge-form",
     store,
     submitFn,
     submitService,
     submitParam,
     serializationMode = "auto",
+    services,
     serviceRegistry,
     beforeSubmit,
     onSubmitSuccess,
     onSubmitError,
   } = config;
 
-  store.incrementSubmitCount();
-
-  // 1. Validate all fields
+  // 1. Validate all visible fields first
   const isValid = await store.validateForm();
   if (!isValid) {
-    const state = store.getState();
-    const firstErrorField = Object.keys(state.errors)[0];
-    if (firstErrorField && typeof document !== "undefined") {
-      const element = document.getElementById(`ff-form-field-${firstErrorField}`);
-      element?.focus();
-    }
-    return false;
+    return;
   }
 
-  store.setSubmitting(true);
-  store.setSubmitSuccessful(false);
+  const baseContext: FormCallbackContext<TValues> = {
+    formId,
+    action: submitService ? "service" : "submit",
+    ...(submitService ? { serviceName: submitService } : {}),
+    serializationMode,
+    ...(submitParam ? { submitParam: cloneValues(submitParam) } : {}),
+    formState: store.getState(),
+    store,
+    timestamp: new Date().toISOString(),
+  };
 
-  const rawValues = store.getState().values;
+  store.setSubmitting(true);
+  store.incrementSubmitCount();
+
+  let serializedPayload: unknown = undefined;
 
   try {
-    // 2. Pre-submit transformation hook
-    let transformedValues = rawValues;
+    // 2. Defensive deep clone so beforeSubmit never mutates live store values
+    let workingValues: TValues = cloneValues(store.getState().values);
+
+    // 3. Execute beforeSubmit(context, values)
     if (beforeSubmit) {
-      transformedValues = await beforeSubmit(rawValues);
+      const transformed = await beforeSubmit(baseContext, workingValues);
+
+      // Explicit cancellation: halt cleanly without calling onSubmitError
+      if (transformed === false || transformed === null) {
+        return;
+      }
+
+      // Invalid return guard
+      if (!isPlainObject(transformed)) {
+        throw new TypeError(
+          "beforeSubmit must return a plain payload object or false to cancel."
+        );
+      }
+
+      workingValues = cloneValues(transformed) as TValues;
     }
 
-    // 3. Serialize payload (submitParam overrides colliding keys)
-    const payload = serializePayload(transformedValues, submitParam, {
+    // 4. Serialize transformed values and merge submitParam
+    serializedPayload = serializePayload(workingValues, {
       mode: serializationMode,
+      submitParam: submitParam ? cloneValues(submitParam) : undefined,
     });
 
-    const submitContext: FormSubmitContext<TValues> = {
-      payload,
-      rawValues: transformedValues,
+    const dispatchContext: FormCallbackContext<TValues> = {
+      ...baseContext,
+      submittedValues: serializedPayload,
       formState: store.getState(),
-      store,
+      timestamp: new Date().toISOString(),
     };
 
-    let response: TResult;
+    // 5. Unified dispatch target: named service OR direct onSubmit callback
+    let result: unknown;
 
-    // 4. Resolve and invoke dispatcher
-    if (submitFn) {
-      if (submitService && import.meta.env?.DEV) {
-        console.warn(
-          `[FlowForge Form] Both 'submitFn' and 'submitService' ("${submitService}") were provided. Bypassing 'submitService' in favor of direct 'submitFn'.`
-        );
-      }
-      response = (await submitFn(payload, submitContext)) as TResult;
-    } else if (submitService) {
-      const handler = serviceRegistry?.get(submitService);
-      if (!handler) {
+    if (submitService) {
+      const declarativeHandler = services?.[submitService];
+      const registryHandler = serviceRegistry?.get(submitService);
+
+      if (declarativeHandler) {
+        result = await declarativeHandler(dispatchContext, serializedPayload);
+      } else if (registryHandler) {
+        result = await registryHandler(serializedPayload, dispatchContext);
+      } else {
         throw new Error(
-          `[FlowForge Form] Unknown submission service: "${submitService}". Ensure it is registered in FormServiceRegistry.`
+          `Submit service "${submitService}" is not defined in Form "services".`
         );
       }
-      response = (await handler(payload, submitContext)) as TResult;
-    } else {
-      // Default: emit serialized payload if no custom handler is configured
-      response = payload as unknown as TResult;
+    } else if (submitFn) {
+      result = await submitFn(dispatchContext, serializedPayload);
     }
 
+    // 6. Uniform success handling
     store.setSubmitSuccessful(true);
-    onSubmitSuccess?.(response, submitContext);
-    return true;
-  } catch (err: unknown) {
+    onSubmitSuccess?.(dispatchContext, result);
+  } catch (error) {
     store.setSubmitSuccessful(false);
-    const errorContext: FormSubmitContext<TValues> = {
-      payload: {},
-      rawValues,
+    const errorContext: FormCallbackContext<TValues> = {
+      ...baseContext,
+      ...(serializedPayload !== undefined
+        ? { submittedValues: serializedPayload }
+        : {}),
       formState: store.getState(),
-      store,
+      timestamp: new Date().toISOString(),
     };
-    onSubmitError?.(err, errorContext);
-    return false;
+    onSubmitError?.(errorContext, error);
   } finally {
     store.setSubmitting(false);
   }

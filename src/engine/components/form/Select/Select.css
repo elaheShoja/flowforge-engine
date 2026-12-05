@@ -136,12 +136,25 @@
    ========================================================== */
 
 .ff-select--disabled {
-
-  opacity: 0.6;
-
+  opacity: 0.65;
   cursor: not-allowed;
-
   background: var(--color-surface-disabled);
+  border-color: var(--color-border);
+  color: var(--color-text-disabled);
+  box-shadow: none;
+}
+
+.ff-select--disabled .ff-select__value,
+.ff-select--disabled .ff-select__chip,
+.ff-select--disabled .ff-select__chip-more {
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
+.ff-select--disabled .ff-select__placeholder,
+.ff-select--disabled .ff-select__icon {
+  color: var(--color-text-disabled);
+  pointer-events: none;
 }
 
 .ff-select--disabled:hover {

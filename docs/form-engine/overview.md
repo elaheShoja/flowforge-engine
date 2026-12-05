@@ -1,99 +1,174 @@
 # Form Engine Overview
 
-FlowForge Form Engine is an enterprise-grade form architecture built for scalable React and TypeScript applications. It bridges code-first JSX composition and metadata-driven schema rendering under a single reactive state store.
+The FlowForge Form Engine provides a unified form architecture for React and TypeScript applications where field state, validation, conditional visibility, and submission flow are coordinated by a central `FormStore`. Instead of scattering field state and submission logic across ad hoc `useState` hooks, `<Form>` centralizes field registration, validation rules, visibility and clearing cascades, and payload serialization consistently.
 
 ---
 
-## The Dual Definition Model
+## Why Use the Form Engine
 
-Applications require different ways to define forms depending on context:
-* **Code-First JSX Forms**: Native React developer ergonomics using connected FlowForge controls directly inside standard `<Layout>` containers without artificial wrappers[cite: 1].
-* **Metadata Schema Forms (`<FormRenderer />`)**: JSON/JS object schemas parsed dynamically for backend-driven, persisted, or configurable workflows[cite: 1].
+Forms in enterprise and business applications often require multi-column responsive layouts, nested containers, collapsible sections, dependent fields, cascading select options, custom controls, validation rules, and controlled submission payloads. When each form wires its own state and submission handling independently, behavior drifts across screens and unnecessary re-renders become harder to control.
 
-Both approaches compile down to the identical component tree, share the same targeted pub/sub state store (`FormStore`), and enforce the same validation and serialization pipelines[cite: 1].
+The Form Engine manages field state inside `FormStore` and delegates validation to `@/engine/validation`, while keeping UI controls and transport services decoupled. Its public entry point (`@/engine/form`) exports `Form` (with compound sub-components and `Form.createField`) and the `Schema` type.
 
----
-
-## FlowForge Ecosystem Alignment
-
-1. **Zero Validation Duplication**: The Form Engine introduces no proprietary validation rules or engines[cite: 1]. It directly leverages `@/engine/validation`, executing through the centralized `validationRegistry`[cite: 1].
-2. **Native Control Layout**: FlowForge form controls (`Input`, `Select`, `Textarea`, etc.) manage their own labels, helper texts, and errors via built-in `FieldWrapper`[cite: 1]. The Form Engine does not wrap or clone components[cite: 1].
-3. **12-Column Grid Integration**: Native composition with `<Layout>` and `<Layout.Item>`. Controls fill 100% of their allocated cell width without mutating or overriding grid tracks[cite: 1].
+[Open Form Engine Demo in Playground](/playground/form-engine)
 
 ---
 
-## 5-Minute Quick Starts
+## Dual Authoring Model: Direct JSX vs. Schema
 
-### 1. Code-First JSX Form
+The Form Engine supports two ways to define a form using the same underlying `FormStore`, validation system, `clearOnHide` cascade, and submission pipeline:
+
+* **Direct JSX Composition (`jsx.md`)**: Compose `<Form>` with compound controls (`Form.Input`, `Form.InputType`, `Form.Textarea`, `Form.Select`, `Form.Checkbox`, `Form.Radio`, `Form.Switch`, `Form.GroupInput`), `<Form.Layout>`, and `Form.createField` directly inside React components. This approach is ideal when form layout, custom widgets, or conditional rendering benefit from TypeScript JSX authoring.
+* **Declarative Schema Configuration (`schema.md`)**: Pass a `Schema` object to `<Form schema={...} />` (or use `FormRenderer` from `@/engine/form/schema`) to render fields, nested layouts, and sections from structured metadata. This approach fits configuration-driven, persisted, or dynamically generated forms.
+
+[Open Schema View in Playground](/playground/form-engine?focusId=demo-json-mode&innerFocusId=schema-view-form)
+
+[Open JSX View in Playground](/playground/form-engine?focusId=demo-jsx-mode&innerFocusId=jsx-composition-form)
+
+---
+
+## Ecosystem Alignment
+
+The Form Engine aligns with the rest of FlowForge rather than duplicating existing engine layers:
+
+* **Shared Validation Engine (`@/engine/validation`)**: Field rules (`required`, `rules`), form-level `validationSchema`, and `validationMode` (`"onChange" | "onBlur" | "onSubmit"`) delegate rule evaluation to `@/engine/validation` and `validationRegistry`. See [Validation Overview](/docs/validation) and [Form Engine Validation](./validation.md) for full details.
+* **Field Wrapper & Control Integration**: Connected controls render through FlowForge's underlying form controls and field wrappers so labels, helper text, required indicators, and validation messages work consistently.
+* **Grid & Layout Containers**: Layouts use FlowForge's grid system (`Form.Layout` on `Form`, and `Layout` / `Layout.Item` in `@/engine/components`), allowing controls to fill their allocated grid tracks cleanly.
+* **Component & Service Registries**: Schema component resolution and named service dispatch are managed through `FormComponentRegistry` and `FormServiceRegistry`.
+
+---
+
+## Quick Start Examples
+
+### Direct JSX Form
+
+Use Direct JSX when building a form directly with `<Form>` and compound `Form.*` controls:
+
 ```tsx
-import { Form, Input, Select } from "@/engine/form";
-import { Layout, Button } from "@/engine/components";
+import { Form } from "@/engine/form";
 
-export function UserRegistrationForm() {
+const initialValues = {
+  fullName: "Elahe Shoja",
+  country: "de",
+  agreed: false,
+};
+
+const countryOptions = [
+  {
+    value: "de",
+    label: "Germany",
+  },
+  {
+    value: "us",
+    label: "United States",
+  },
+];
+
+export function QuickJsxForm() {
+  const handleSubmit = (
+    context: { action: string },
+    values: Record<string, unknown>
+  ) => {
+    console.log("Submitted values:", values);
+    console.log("Action:", context.action);
+  };
+
   return (
-    <Form "de" country: initialValues="{{" onSubmit="{async" }}> console.log("Submitted:", payload)}
-    >
-      <Layout 1, 12 base: columns="{{" gap="md" md: }}>
-        <Layout.Item 1, 6 base: colSpan="{{" md: }}>
-          <Input label="First Name" name="firstName" required/>
-        </Layout.Item>
-
-        <Layout.Item 1, 6 base: colSpan="{{" md: }}>
-          <Input label="Last Name" name="lastName" required/>
-        </Layout.Item>
-
-        <Layout.Item colSpan="{12}">
-          <Select "Germany" "United "de", "us", States" ]} label="Country" label: name="country" options="{[" value: { },/>
-        </Layout.Item>
-      </Layout>
-
-      <Button type="submit">Register</Button>
+    <Form initialValues="{initialValues}" onSubmit="{handleSubmit}">
+      <Form.Layout columns="{12}" gap="md">
+        <Form.Input label="Full Name" name="fullName" required/>
+        <Form.Select label="Country" name="country" options="{countryOptions}"/>
+        <Form.Checkbox label="I accept the terms" name="agreed" required/>
+      </Form.Layout>
     </Form>
   );
 }
 ```
 
-### 2. Metadata Schema Form
-```tsx
-import { FormRenderer, type FormSchema } from "@/engine/form";
+### Declarative Schema Form
 
-const registrationSchema: FormSchema = {
-  title: "User Registration",
-  layout: { columns: 12, gap: "md" },
+Use a `Schema` when defining form layout, field rules, and conditions declaratively:
+
+```tsx
+import {
+  Form,
+  type Schema,
+} from "@/engine/form";
+
+const quickSchema: Schema = {
+  layout: {
+    columns: 12,
+    gap: "md",
+  },
   children: [
     {
       type: "field",
-      name: "firstName",
+      name: "fullName",
       component: "input",
-      label: "First Name",
+      label: "Full Name",
       required: true,
-      colSpan: { base: 12, md: 6 },
-    },
-    {
-      type: "field",
-      name: "lastName",
-      component: "input",
-      label: "Last Name",
-      required: true,
-      colSpan: { base: 12, md: 6 },
+      colSpan: {
+        base: 12,
+        md: 6,
+      },
     },
     {
       type: "field",
       name: "country",
       component: "select",
       label: "Country",
-      colSpan: 12,
+      colSpan: {
+        base: 12,
+        md: 6,
+      },
       props: {
         options: [
-          { value: "de", label: "Germany" },
-          { value: "us", label: "United States" },
+          {
+            value: "de",
+            label: "Germany",
+          },
+          {
+            value: "us",
+            label: "United States",
+          },
         ],
       },
     },
   ],
 };
 
-export function DynamicRegistrationForm() {
-  return <FormRenderer onSubmit="{console.log}" schema="{registrationSchema}"/>;
+const schemaInitialValues = {
+  country: "de",
+};
+
+export function QuickSchemaForm() {
+  const handleSubmit = (
+    context: { submittedValues?: unknown },
+    values: Record<string, unknown>
+  ) => {
+    console.log("Submitted schema values:", values);
+    console.log("Submitted values in context:", context.submittedValues);
+  };
+
+  return (
+    <Form initialValues="{schemaInitialValues}" onSubmit="{handleSubmit}" schema="{quickSchema}"/>
+  );
 }
 ```
+
+---
+
+## Related Pages
+
+* [Architecture & Design Decisions](./architecture.md)
+* [Core Concepts & Store Mechanics](./concepts.md)
+* [Direct JSX Form Guide](./jsx.md)
+* [Schema Specification](./schema.md)
+* [Nested Layouts & Responsive Grid Composition](./layout.md)
+* [Form Engine Validation](./validation.md)
+* [Reactive Dependencies & Conditional Logic](./dependencies.md)
+* [Component & Service Registries](./registries.md)
+* [Submission Pipeline, Action Bar & Serialization](./submission.md)
+* [API Reference](./api.md)
+* [Practical Examples](./examples.md)
+* [Validation Overview](/docs/validation)

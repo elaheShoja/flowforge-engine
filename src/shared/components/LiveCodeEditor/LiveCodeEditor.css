@@ -72,6 +72,45 @@
   gap: var(--space-xs);
 }
 
+/* High-contrast tabs inside dark editor header */
+.ff-live-editor__tabs .ff-button--ghost {
+  color: var(--color-text-inverse);
+  opacity: 0.78;
+}
+
+.ff-live-editor__tabs .ff-button--ghost:hover:not(:disabled),
+.ff-live-editor__tabs .ff-button--ghost:focus-visible {
+  color: var(--color-text-inverse);
+  background-color: rgba(255, 255, 255, 0.12);
+  opacity: 1;
+}
+
+/* Ensure active tab stays crisp and high-contrast */
+.ff-live-editor__tabs .ff-button--primary {
+  color: var(--color-on-primary);
+  opacity: 1;
+}
+
+/* Keep toolbar buttons crisp against dark header */
+.ff-live-editor__toolbar .ff-button--ghost {
+  color: var(--color-text-inverse);
+}
+
+.ff-live-editor__toolbar .ff-button--ghost:hover:not(:disabled),
+.ff-live-editor__toolbar .ff-button--ghost:focus-visible {
+  color: var(--color-text-inverse);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.ff-live-editor__toolbar .ff-button--outline {
+  background-color: var(--color-background);
+  color: var(--color-primary);
+}
+
+.ff-live-editor__toolbar .ff-button--primary {
+  color: var(--color-on-primary);
+}
+
 .ff-live-editor__body {
   flex: 1 1 0%;
   display: grid;

@@ -15,7 +15,7 @@ import GroupInputDemo from "./demos/GroupInputDemo";
 import InputTypeDemo from "./demos/InputTypeDemo";
 import LayoutDemo from "./demos/LayoutDemo";
 import LiveCodeEditorDemo from "./demos/LiveCodeEditorDemo";
-import FormGeneratorDemo from "./demos/FormGeneratorDemo";
+import FormGeneratorDemo from "./demos/FormEngineDemo";
 
 export type PlaygroundDemo = ComponentType<{
   focusId?: string;

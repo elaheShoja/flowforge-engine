@@ -10,10 +10,12 @@ import { createFormStore } from "./FormStore";
 import type { FormStore, FormStoreConfig, FormValues } from "./types";
 
 const FormContext = createContext<FormStore<any> | null>(null);
+const FormDisabledContext = createContext<boolean>(false);
 
 export interface FormProviderProps<TValues extends FormValues = FormValues>
   extends FormStoreConfig<TValues> {
   store?: FormStore<TValues>;
+  disabled?: boolean;
   children: ReactNode;
 }
 
@@ -24,6 +26,7 @@ export function FormProvider<TValues extends FormValues = FormValues>({
   validationMode,
   clearOnHide,
   enableReinitialize = false,
+  disabled = false,
   children,
 }: FormProviderProps<TValues>) {
   const internalStoreRef = useRef<FormStore<TValues> | null>(null);
@@ -67,7 +70,9 @@ export function FormProvider<TValues extends FormValues = FormValues>({
 
   return (
     <FormContext.Provider value={store}>
-      {children}
+      <FormDisabledContext.Provider value={Boolean(disabled)}>
+        {children}
+      </FormDisabledContext.Provider>
     </FormContext.Provider>
   );
 }
@@ -78,4 +83,8 @@ export function useFormContext<TValues extends FormValues = FormValues>(): FormS
     throw new Error("useFormContext must be used within a FormProvider or <Form>.");
   }
   return context as FormStore<TValues>;
+}
+
+export function useFormDisabled(): boolean {
+  return useContext(FormDisabledContext);
 }

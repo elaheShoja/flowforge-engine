@@ -4,7 +4,8 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
-import { Form, useFormStatus } from "../index";
+import { Form } from "../index";
+import { useFormStatus } from "../useFormStatus";
 import { Input, Checkbox } from "../../components";
 import { FormServiceRegistry } from "../../registries/FormServiceRegistry";
 
@@ -108,9 +109,10 @@ describe("Phase 4: Modernized Form Core (Without FormField)", () => {
 
   it("executes beforeSubmit, merges submitParam, and submits valid data", async () => {
     const handleSubmit = vi.fn();
-    const beforeSubmit = vi.fn((values) => ({
+    const beforeSubmit = vi.fn((context, values) => ({
       ...values,
-      trimmedName: (values.name as string).trim(),
+      ...(context.submitParam ?? {}),
+      trimmedName: String(values.name ?? "").trim(),
     }));
 
     render(
@@ -133,11 +135,18 @@ describe("Phase 4: Modernized Form Core (Without FormField)", () => {
       expect(beforeSubmit).toHaveBeenCalled();
       expect(handleSubmit).toHaveBeenCalledWith(
         expect.objectContaining({
+          submitParam: { tenantId: "tenant-100" },
+          submittedValues: expect.objectContaining({
+            name: "  FlowForge Engine  ",
+            trimmedName: "FlowForge Engine",
+            tenantId: "tenant-100",
+          }),
+        }),
+        expect.objectContaining({
           name: "  FlowForge Engine  ",
           trimmedName: "FlowForge Engine",
           tenantId: "tenant-100",
-        }),
-        expect.anything()
+        })
       );
     });
   });
@@ -168,11 +177,19 @@ describe("Phase 4: Modernized Form Core (Without FormField)", () => {
     await waitFor(() => {
       expect(serviceHandler).toHaveBeenCalledWith(
         expect.objectContaining({ title: "Spec Document" }),
-        expect.anything()
+        expect.objectContaining({
+          action: "service",
+          serviceName: "documents.save",
+          submittedValues: expect.objectContaining({ title: "Spec Document" }),
+        })
       );
+
       expect(onSuccess).toHaveBeenCalledWith(
-        { success: true, id: 99 },
-        expect.anything()
+        expect.objectContaining({
+          action: "service",
+          serviceName: "documents.save",
+        }),
+        { success: true, id: 99 }
       );
     });
   });

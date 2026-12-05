@@ -1,53 +1,5 @@
 export * from "./components";
 export * from "./validation";
 
-// Re-export form core engine, schema compiler, and registries without duplicating UI control names
-export {
-  Form,
-  createFormStore,
-  FormProvider,
-  useFormContext,
-  useForm,
-  useField,
-  useFormStatus,
-  serializePayload,
-  SectionProvider,
-  useSectionContext,
-  createConnectedField,
-  FormRenderer,
-  normalizeSchema,
-  SchemaNodeRenderer,
-  FormComponentRegistry,
-  formComponentRegistry,
-  FormServiceRegistry,
-  formServiceRegistry,
-  evaluateCondition,
-  DependencyGraph,
-  useCondition,
-  FormCondition,
-  executeSubmitPipeline,
-  isBinaryObject,
-  containsBinary,
-} from "./form";
-
-export type {
-  FormProps,
-  FormStore,
-  FormStoreConfig,
-  FormState,
-  FieldState,
-  FormSubmitContext,
-  FormValues,
-  UseFieldOptions,
-  UseFieldReturn,
-  FormRendererProps,
-  FormSchema,
-  SchemaNode,
-  FieldSchemaNode,
-  LayoutSchemaNode,
-  SectionSchemaNode,
-  FieldRegistration,
-  FieldComponentAdapterProps,
-  SerializationMode,
-  FormSubmitHandler,
-} from "./form";
+export { Form } from "./form";
+export type { Schema } from "./form";

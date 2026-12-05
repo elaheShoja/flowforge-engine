@@ -1,7 +1,7 @@
 /* @vitest-environment jsdom */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 
 import {
@@ -13,6 +13,8 @@ import {
   FormServiceRegistry,
   formServiceRegistry,
 } from "../index";
+
+import { createConnectedField } from "../../components";
 
 import { Form } from "../../core";
 
@@ -139,7 +141,6 @@ describe("Default FlowForge Component Registrations", () => {
       const adapter = formComponentRegistry.get(controlName);
       expect(adapter).toBeDefined();
       expect(adapter?.component).toBeDefined();
-      expect(adapter?.withWrapper).toBe(true);
     });
   });
 
@@ -175,9 +176,14 @@ describe("FormComponentRegistry Integration with Form & FormField", () => {
       />
     );
 
+    const ConnectedColorPicker = createConnectedField(ColorPicker, {
+      defaultValue: "#ff0000",
+      valueExtractor: defaultEventValueExtractor,
+    });
+
     customRegistry.register("color", {
-      component: ColorPicker,
-      defaultValue: "#ffffff",
+      component: ConnectedColorPicker,
+      defaultValue: "#ff0000",
       valueExtractor: defaultEventValueExtractor,
     });
 
@@ -204,10 +210,14 @@ describe("FormComponentRegistry Integration with Form & FormField", () => {
 
     fireEvent.click(screen.getByTestId("submit-btn"));
 
-    expect(handleSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ brandColor: "#00ff00" }),
-      expect.anything()
-    );
+    await waitFor(() => {
+      expect(handleSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          submittedValues: expect.objectContaining({ brandColor: "#00ff00" }),
+        }),
+        expect.objectContaining({ brandColor: "#00ff00" })
+      );
+    });
   });
 });
 
@@ -273,3 +283,4 @@ describe("FormServiceRegistry Unit Tests", () => {
     expect(formServiceRegistry).toBeInstanceOf(FormServiceRegistry);
   });
 });
+

@@ -1,27 +1,44 @@
 import {
   forwardRef,
   useEffect,
+  useId,
   useMemo,
   useRef,
   type CSSProperties,
   type FormEvent,
 } from "react";
 import clsx from "clsx";
-import type { LayoutGap } from "@/engine/components";
+import { Layout, type LayoutGap } from "@/engine/components";
 import { createFormStore } from "./FormStore";
 import { FormProvider, useFormContext } from "./FormContext";
 import { FormActionBar } from "./FormActionBar";
 import { DependencyGraph } from "../dependencies/DependencyGraph";
 import {
+  FormComponentRegistry,
   formComponentRegistry,
-  type FormComponentRegistry,
 } from "../registries/FormComponentRegistry";
-import { formServiceRegistry } from "../registries/FormServiceRegistry";
+import { registerDefaultComponents } from "../registries/defaultComponents";
+import {
+  Checkbox,
+  GroupInput,
+  Input,
+  InputType,
+  Radio,
+  Select,
+  Switch,
+  Textarea,
+  createConnectedField,
+} from "../components";
 import { normalizeSchema } from "../schema/schemaNormalizer";
 import { SchemaNodeRenderer } from "../schema/SchemaNodeRenderer";
 import type { FormSchema } from "../schema/schemaTypes";
 import { executeSubmitPipeline } from "../submission/submitPipeline";
-import type { FormProps, FormStore, FormValues } from "./types";
+import type {
+  CustomComponentRenderer,
+  FormProps,
+  FormStore,
+  FormValues,
+} from "./types";
 
 import "./Form.css";
 
@@ -99,7 +116,7 @@ function SchemaTreeBridge({
   );
 }
 
-export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
+const FormBase = forwardRef<HTMLFormElement, FormProps<any>>(function FormBase<
   TValues extends FormValues = FormValues,
 >(
   {
@@ -111,6 +128,10 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
     enableReinitialize = false,
     disabled = false,
     gap = "lg",
+
+    components,
+    services,
+    serviceRegistry,
 
     onSubmit,
     submitService,
@@ -124,12 +145,8 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
 
     buttons,
     customButtons,
-    buttonHandlers,
     stickyButtons = "mobile",
     actionBarClassName,
-
-    serviceRegistry = formServiceRegistry,
-    componentRegistry = formComponentRegistry,
 
     className,
     children,
@@ -137,9 +154,40 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
   }: FormProps<TValues>,
   ref: React.Ref<HTMLFormElement>
 ) {
+  const generatedId = useId();
+  const resolvedFormId = schema?.id ?? generatedId;
+
+  // Build an internal component registry when declarative `components` are passed
+  const internalRegistry = useMemo(() => {
+    if (!components || Object.keys(components).length === 0) {
+      return formComponentRegistry;
+    }
+
+    const scopedRegistry = new FormComponentRegistry();
+    registerDefaultComponents(scopedRegistry);
+
+    Object.entries(components).forEach(
+      ([componentKey, renderFn]: [string, CustomComponentRenderer]) => {
+        const ConnectedCustomWidget = createConnectedField<any, unknown>(
+          (widgetProps) => renderFn(widgetProps),
+          {
+            defaultValue: "",
+            touchOnChange: true,
+          }
+        );
+
+        scopedRegistry.register(componentKey, {
+          component: ConnectedCustomWidget,
+        });
+      }
+    );
+
+    return scopedRegistry;
+  }, [components]);
+
   const normalizedSchema = useMemo(
-    () => (schema ? normalizeSchema(schema, componentRegistry) : undefined),
-    [schema, componentRegistry]
+    () => (schema ? normalizeSchema(schema, internalRegistry) : undefined),
+    [schema, internalRegistry]
   );
 
   const effectiveClearOnHide =
@@ -177,15 +225,17 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
     if (disabled) return;
 
     await executeSubmitPipeline({
+      formId: resolvedFormId,
       store,
       submitFn: onSubmit,
       submitService: effectiveSubmitService,
       submitParam: effectiveSubmitParam,
       serializationMode: effectiveSerializationMode,
+      services,
+      serviceRegistry,
       beforeSubmit,
       onSubmitSuccess,
       onSubmitError,
-      serviceRegistry,
     });
   };
 
@@ -194,7 +244,7 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
   };
 
   return (
-    <FormProvider store={store}>
+    <FormProvider store={store} disabled={disabled}>
       <form
         {...domProps}
         ref={ref}
@@ -210,7 +260,7 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
           {normalizedSchema ? (
             <SchemaTreeBridge
               schema={normalizedSchema}
-              componentRegistry={componentRegistry}
+              componentRegistry={internalRegistry}
               defaultGap={gap}
             />
           ) : (
@@ -218,10 +268,11 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
           )}
 
           <FormActionBar
+            formId={resolvedFormId}
+            serializationMode={effectiveSerializationMode}
             buttons={buttons}
             customButtons={customButtons}
-            buttonHandlers={buttonHandlers}
-            serviceRegistry={serviceRegistry}
+            services={services}
             onCancel={onCancel}
             formDisabled={disabled}
             stickyButtons={stickyButtons}
@@ -233,5 +284,33 @@ export const Form = forwardRef<HTMLFormElement, FormProps<any>>(function Form<
   );
 });
 
-Form.displayName = "Form";
+export type FormComponent = typeof FormBase & {
+  Input: typeof Input;
+  InputType: typeof InputType;
+  Textarea: typeof Textarea;
+  Select: typeof Select;
+  Checkbox: typeof Checkbox;
+  Radio: typeof Radio;
+  Switch: typeof Switch;
+  GroupInput: typeof GroupInput;
+  Layout: typeof Layout;
+  createField: typeof createConnectedField;
+};
+
+const FormWithComponents = FormBase as FormComponent;
+
+FormWithComponents.Input = Input;
+FormWithComponents.InputType = InputType;
+FormWithComponents.Textarea = Textarea;
+FormWithComponents.Select = Select;
+FormWithComponents.Checkbox = Checkbox;
+FormWithComponents.Radio = Radio;
+FormWithComponents.Switch = Switch;
+FormWithComponents.GroupInput = GroupInput;
+FormWithComponents.Layout = Layout;
+FormWithComponents.createField = createConnectedField;
+
+FormWithComponents.displayName = "Form";
+
+export const Form = FormWithComponents;
 export default Form;

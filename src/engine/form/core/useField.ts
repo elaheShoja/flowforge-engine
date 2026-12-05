@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useFormContext } from "./FormContext";
+import { useFormContext, useFormDisabled } from "./FormContext";
 import { useSectionContext } from "../context/SectionContext";
 import type { FieldRegistrationConfig, FieldState } from "./types";
 
@@ -31,6 +31,7 @@ export function useField<TValue = unknown>(
   options: UseFieldOptions = {}
 ): UseFieldReturn<TValue> {
   const store = useFormContext();
+  const formDisabled = useFormDisabled();
   const section = useSectionContext();
 
   // Stable serialization key for rules so useEffect does not churn on re-renders
@@ -138,7 +139,7 @@ export function useField<TValue = unknown>(
     touched: fieldState.touched,
     dirty: fieldState.dirty,
     validating: fieldState.validating,
-    disabled: fieldState.disabled,
+    disabled: Boolean(fieldState.disabled || formDisabled),
     visible: fieldState.effectiveVisible,
     setValue,
     setTouched,

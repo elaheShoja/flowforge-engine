@@ -1,58 +1,102 @@
-# 12-Column Responsive Layout
+# Nested Layouts & Responsive Grid Composition
 
-FlowForge Form Engine uses the design system's native 12-column CSS Grid architecture (`<Layout>` and `<Layout.Item>`)[cite: 1, 12].
-
----
-
-## Direct Placement vs. Explicit Spanning
-
-### 1. Direct Placement (Default Track)
-When a component is placed directly inside `<Layout>`, it automatically occupies one grid cell[cite: 1]:
-
-```tsx
-<Layout columns="{3}" gap="md">
-  <Input label="Field 1" name="field1"/>
-  <Input label="Field 2" name="field2"/>
-  <Input label="Field 3" name="field3"/>
-</Layout>
-```
-Each input fills 100% of its single-column track[cite: 1]. No wrapping `Layout.Item` is necessary[cite: 1].
-
-### 2. Explicit Spanning (`Layout.Item`)
-`Layout.Item` is introduced **only** when non-default column or row spanning is required[cite: 1]:
-
-```tsx
-<Layout columns="{12}" gap="md">
-  <Layout.Item colSpan="{8}">
-    <Input label="Street Address" name="street"/>
-  </Layout.Item>
-
-  <Layout.Item colSpan="{4}">
-    <Input label="Apt / Suite" name="apt"/>
-  </Layout.Item>
-</Layout>
-```
+Layout containers organize form controls and sub-groups into multi-column grids without embedding layout logic inside individual inputs. In the Form Engine, `<Form>` exposes `Form.Layout` for grid containers, while `Layout` and `Layout.Item` from `@/engine/components` provide grid container and item controls.
 
 ---
 
-## Responsive Breakpoint Mapping
+## Grid Containers and Nested Sub-Grids
 
-Column tracks and cell spans support responsive maps targeting `{ base, sm, md, lg }`[cite: 1, 12]:
+`<Form.Layout>` accepts `columns` (1–12 or a responsive breakpoint map), `gap` (`"xs" | "sm" | "md" | "lg" | "xl"` or a pixel number), and `bordered`.
+
+Nesting a `<Form.Layout>` inside a `Layout.Item` lets you build composite forms where a column contains a structured sub-grid (such as a 2-column contact block) alongside another column or full-width row:
 
 ```tsx
-<Layout 1, 12 6, base: columns="{{" gap="md" lg: sm: }}>
-  <Layout.Item 1, 3, 4 base: colSpan="{{" lg: sm: }}>
-    <Input label="City" name="city"/>
-  </Layout.Item>
+import { Layout } from "@/engine/components";
+import { Form } from "@/engine/form";
 
-  <Layout.Item 1, 3, 8 base: colSpan="{{" lg: sm: }}>
-    <Input label="State / Region" name="state"/>
-  </Layout.Item>
-</Layout>
+const initialGridValues = {
+  firstName: "Elahe",
+  lastName: "Shoja",
+  hubRegion: "de",
+  remoteEnabled: true,
+};
+
+const halfSpan = {
+  base: 12,
+  lg: 6,
+};
+
+const regionOptions = [
+  {
+    value: "de",
+    label: "Germany (DE)",
+  },
+  {
+    value: "us",
+    label: "United States (US)",
+  },
+];
+
+export function NestedGridForm() {
+  return (
+    <Form initialValues="{initialGridValues}">
+      <Form.Layout columns="{12}" gap="md">
+        <Layout.Item colSpan="{halfSpan}">
+          <Form.Layout bordered columns="{2}" gap="sm">
+            <Layout.Item colSpan="{1}">
+              <Form.Input label="First Name" name="firstName" required/>
+            </Layout.Item>
+            <Layout.Item colSpan="{1}">
+              <Form.Input label="Last Name" name="lastName" required/>
+            </Layout.Item>
+            <Layout.Item colSpan="{2}">
+              <Form.InputType label="Work Email" name="workEmail" type="email"/>
+            </Layout.Item>
+          </Form.Layout>
+        </Layout.Item>
+        <Layout.Item colSpan="{halfSpan}">
+          <Form.Layout bordered columns="{2}" gap="sm">
+            <Layout.Item colSpan="{1}">
+              <Form.Select label="Target Region" name="hubRegion" options="{regionOptions}"/>
+            </Layout.Item>
+            <Layout.Item colSpan="{1}">
+              <Form.Input label="Office Hub" name="hubLocation"/>
+            </Layout.Item>
+            <Layout.Item colSpan="{2}">
+              <Form.Switch label="Hybrid / Remote Eligible" name="remoteEnabled"/>
+            </Layout.Item>
+          </Form.Layout>
+        </Layout.Item>
+      </Form.Layout>
+    </Form>
+  );
+}
 ```
+
+[Open Nested Layout Composition in Playground](/playground/form-engine?focusId=demo-nested-layout&innerFocusId=nested-layout-grid-form)
 
 ---
 
-## Full Width Sizing Contract
+## Responsive Spans and Edge Cases
 
-All FlowForge form controls default to `fullWidth: true` (`.ff-field--full { width: 100%; }`)[cite: 1]. This ensures the control expands to 100% of the grid cell allocated by `<Layout>` or `<Layout.Item>` without overflowing or breaking grid boundaries[cite: 1].
+Responsive maps (`{ base, sm, md, lg }`) allow a container's `columns` or an item's `colSpan` and `rowSpan` to adapt across screen sizes. Connected controls default to `fullWidth: true` (`fullWidth ?? true` in schema field rendering) so they fill their allocated grid cell.
+
+### Edge Case: Column Spans vs. Container Columns
+
+Ensure `colSpan` values fit within the enclosing grid's `columns` count at each breakpoint (for example, `colSpan={2}` inside a `columns={2}` sub-grid rather than exceeding the available tracks) so items wrap predictably across viewports.
+
+---
+
+## Related Pages
+
+* [Form Engine Overview](./overview.md)
+* [Architecture & Design Decisions](./architecture.md)
+* [Core Concepts & Store Mechanics](./concepts.md)
+* [Direct JSX Form Guide](./jsx.md)
+* [Schema Specification](./schema.md)
+* [Form Engine Validation](./validation.md)
+* [Reactive Dependencies & Conditional Logic](./dependencies.md)
+* [Component & Service Registries](./registries.md)
+* [Submission Pipeline, Action Bar & Serialization](./submission.md)
+* [API Reference](./api.md)
+* [Practical Examples](./examples.md)

@@ -135,6 +135,15 @@
   box-shadow: none;
 }
 
+.ff-input--disabled .ff-input__element,
+.ff-input--disabled .ff-input__prefix,
+.ff-input--disabled .ff-input__suffix,
+.ff-input--disabled .ff-input__adornment,
+.ff-input--disabled .ff-input__clear {
+  color: var(--color-text-secondary);
+  pointer-events: none;
+}
+
 
 /* ==========================================================
    Full Width
